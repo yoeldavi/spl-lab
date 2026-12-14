@@ -15,6 +15,7 @@ html = f"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>תכנות מערכות · מעבדת הקורס</title>
 <meta name="claude:search" content="אתר לימוד אינטראקטיבי לקורס תכנות מערכות (SPL): תשע הרצאות עם הסברים בעברית, תרגול עם קוד מוסבר שורה אחר שורה, ושאלות אמריקאיות ושאלות ממבחני עבר עם פתרונות.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
