@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { T, Ico, Blocks, Reveal } from "./rich.jsx";
+import { PdfView, PdfModal } from "./pdfview.jsx";
 import { LECTURES } from "./data/index.js";
 import { EXAMS as EX0 } from "./data/exams.js";
 import { TUTS as TU0 } from "./data/tut1.js";
@@ -265,7 +266,7 @@ function Pager({ items, doneKey, kind, L, pdf, onBack }) {
         {showPdf && pdf && (
           <aside className="pdfpane">
             <div className="pdfhead"><span className="kicker">{L.file}</span><a className="btn btn-sm" href={pdf} target="_blank" rel="noopener"><Ico n="ext" s={14} /> בכרטיסייה חדשה</a></div>
-            <iframe title="מצגת" src={pdf} className="pdfframe" />
+            <PdfView src={pdf} height="calc(100vh - 230px)" />
           </aside>
         )}
       </div>
@@ -308,6 +309,7 @@ function MCQ({ q, i, n }) {
 function ExamQ({ e, k }) {
   const [seen, setSeen] = useStore(`ex:${e.id}`, false);
   const [open, setOpen] = useState(false);
+  const [pdf, setPdf] = useState(null);
   return (
     <div className="card qcard">
       <div className="qhead">
@@ -328,8 +330,9 @@ function ExamQ({ e, k }) {
           <div className="kicker" style={{ color: "var(--ok)" }}>{e.official ? "הפתרון הרשמי, עם הסבר" : "פתרון מוצע (אין פתרון רשמי בקבצים)"}</div>
           <Blocks blocks={e.sol} />
           <div className="exam-actions">
-            {e.pdf && <a className="btn btn-sm" href={e.pdf} target="_blank" rel="noopener"><Ico n="ext" s={14} /> המבחן המקורי</a>}
-            {e.pdf && e.official && <a className="btn btn-sm" href={e.pdf.replace(".pdf", "-solution.pdf")} target="_blank" rel="noopener"><Ico n="ext" s={14} /> הפתרון הרשמי</a>}
+            {e.pdf && <button className="btn btn-sm" onClick={() => setPdf([e.pdf, "המבחן המקורי"])}><Ico n="file" s={14} /> המבחן המקורי</button>}
+            {e.pdf && e.official && <button className="btn btn-sm" onClick={() => setPdf([e.pdf.replace(".pdf", "-solution.pdf"), "הפתרון הרשמי"])}><Ico n="file" s={14} /> הפתרון הרשמי</button>}
+            {pdf && <PdfModal src={pdf[0]} title={pdf[1]} onClose={() => setPdf(null)} />}
             <span style={{ flex: 1 }} />
             <button className={"btn " + (seen ? "btn-soft" : "btn-primary")} onClick={() => setSeen(!seen)}><Ico n="check" s={16} /> {seen ? "סומן כפתור" : "סמנו שפתרתם"}</button>
           </div>
