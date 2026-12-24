@@ -241,7 +241,7 @@ WRITE R3,[i]        ;; store the result in the memory location of i
 <p><code>return</code> // return back to the caller, pops the return address from the stack (adds 4 to esp)</p>
 </li>
 </ul>
-<p><img loading="lazy" alt="image" src="assets/meni/img/stack-example-fixed%5B1%5D.png" /></p>
+<p><img loading="lazy" alt="image" src="assets/meni/img/stack-example-fixed_1_.png" /></p>
 <p>One important issue to notice is that the compiler has to know the offset in the stack in which a local variable is stored in compile time, in addition it must know the size of the stack frame in order to rewind it when returning - this means that each variable in the stack must be of a constant size and each method-stack-frame is also of a constant size.</p>
 <h3 id="stack-heap-gc--stack-advantages-and-disadvantages"><strong>Stack: Advantages and Disadvantages</strong></h3>
 <p>This implementation of the call-stack memory model provides a fast managed memory - the memory used by the stack is automatically discarded when popping the stack frame just by changing the value of a single register. In addition, the compiler is responsible of generating the instructions that manipulate the stack and therefore can optimize them. On the other hand the stack is often limited in size and in addition one cannot use values that resides inside a stack frame once it is popped (i.e., by one of the methods that correspond to the upper stack frames). Another limitation is that since the compiler generate the instructions that manipulate the stack at compile time - the allocations must be static and the size allocated must be known at compile time.</p>

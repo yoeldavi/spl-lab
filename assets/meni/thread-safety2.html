@@ -112,7 +112,7 @@ Consider the following code:</p>
 
 <p>Notice the <strong>synchronized</strong> block used inside the <code>add()</code> and get functions. The synchronized block must include a non-null object (<code>this</code> in our case). the Java RTE (a.k.a., the JVM) ensures that, during runtime, only one thread at a time may access a synchronized block of the same object (<code>this</code> in our case). Moreover, synchronization also solves the visibility and reordering problems; a "write" to a memory location which takes place during a synchronized code section is guaranteed to be returned to all "read" operations following it, if they are synchronized on the same object. Another important thing to notice is that if a thread which already entered a synchronized block that belongs to <code>this</code> for example in the <code>add</code> method it can enter any other synchronized block that of "this" without waiting e.g., the one inside the <code>get</code> method.</p>
 <p>In order to understand better, we can imagine that each object in java has a house, the house has only one key and when a thread enter the house it takes that key with him. Using this key, the thread can enter any room in the house (=reenterant). While the key is held by another thread - other threads that want to enter the house must wait until the key will became available (=mutex). Once a key becomes available - all threads attempt to take it - no matter who came first (=non-fair) - but only one of them will succeed and enter the house - while the others will be forced to wait again.</p>
-<p><img loading="lazy" alt="image" src="assets/meni/img/Screenshot%20from%202016-12-04%2010-26-26.png" /></p>
+<p><img loading="lazy" alt="image" src="assets/meni/img/Screenshot_from_2016-12-04_10-26-26.png" /></p>
 <p>The figure above illustrates a synchronization on this, notice the "attic" part - we will discuss it later.</p>
 <p>It is common to synchronize whole instance methods on the this object (like the add and get methods we saw) and therefore there is a "shortcut" for this in java, i.e., the code above can be written like this:</p>
 <div class="hl"><pre><span></span><code><span class="kd">class</span> <span class="nc">Even</span><span class="w"> </span><span class="p">{</span>
@@ -463,7 +463,7 @@ Sometimes we may know the identity of the object which is used for synchronizati
 <p>We are introduced here to two new functions that are part of the Java API: notifyAll and wait, there is another relevant function which is notify. In the following we will attempt to fully understand what they does.</p>
 <h3 id="thread-safety2--java-mechanics-for-guarded-suspension"><strong>Java Mechanics for Guarded Suspension</strong></h3>
 <p>The Java RTE offers the programmer a simple mechanism to facilitate guarded suspension and suspension in multi-threaded context in general, the <code>wait</code> and <code>notify</code> constructs. Recall the figure which was used to describe a monitor:</p>
-<p><img loading="lazy" alt="image" src="assets/meni/img/Screenshot%20from%202016-12-04%2010-26-26.png" /></p>
+<p><img loading="lazy" alt="image" src="assets/meni/img/Screenshot_from_2016-12-04_10-26-26.png" /></p>
 <p>We can use this figure again in order to understand how <code>wait</code> and <code>notify</code> works. When a thread enter the house (monitor) it allowed to do the following:</p>
 <ul>
 <li>
