@@ -1,0 +1,569 @@
+<h1 id="ps03--practical-session-3-c-classes-and-objects">Practical Session #3: C++ Classes and Objects</h1>
+<h2 id="ps03--1-goal">1. Goal</h2>
+<p>The goal for this practical session is to explain Object Oriented programming in C++ with emphasis on classes that hold resources - specifically, classes with pointer member variables.</p>
+<p>We will learn basic syntax definitions and explore the differences between C++ conventions and Java conventions.  </p>
+<h2 id="ps03--2-function-parameters-and-return-values">2. Function Parameters and Return Values</h2>
+<h3 id="ps03--21-function-parameters">2.1. Function Parameters</h3>
+<p>Passing parameters (a.k.a. arguments) correctly is important to avoid bugs and generate more efficient code.</p>
+<p>It is done in C++ in 2 ways:</p>
+<ol>
+<li>
+<p>Passing by value</p>
+</li>
+<li>
+<p>Passing by reference</p>
+</li>
+</ol>
+<h4 id="ps03--211-passing-parameters-by-value">2.1.1. Passing Parameters by Value<sup><strong>†</strong></sup></h4>
+<p>When passing parameters by value changes made to the parameter inside the function are not reflected to the caller. </p>
+<p>Usually, when passing primitive variables this method is used since there is little to no performance benefit for passing primitives by reference.</p>
+<p>Passing by value also works with objects, in which case a call to the class's copy constructor will happen which impacts performance. Usually, unless a new copy of the object is really needed, passing objects by value is not recommended<sup>‡</sup>.</p>
+<p><small><sup><strong>†</strong></sup> This method is also called <em>call by value</em>.</small></p>
+<p><small><sup>‡</sup> Since C++11, when using <a target="_blank" rel="noopener" href="https://stackoverflow.com/q/3106110/2375105">move semantics</a>, passing by value <em>is</em> in fact the recommended method.</small></p>
+<h5 id="ps03--example">Example</h5>
+<div class="hl"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="nf">power</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">number</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
+<span class="w">    </span><span class="n">power</span><span class="p">(</span><span class="n">number</span><span class="p">);</span><span class="w"> </span><span class="c1">// here number (a primitive integer variable) is passed by value</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<blockquote>
+<p>Note: C++ arrays are never passed by value unless wrapped inside a struct or class.</p>
+</blockquote>
+<h4 id="ps03--212-passing-parameters-by-reference">2.1.2. Passing Parameters by Reference<sup><strong>†</strong></sup></h4>
+<p>The syntax of passing parameters by reference is similar to passing by value, except of the &amp; (ampersand) before the variable name, which indicate that the variable is actually a reference (a "link") to another variable. Changes made to the variable inside the function are reflected to the caller.</p>
+<p>References to objects must be initialized (there is no "null reference").</p>
+<p>Passing parameters this way to a function emphasizes that the owner of the object is the caller (so there is no confusion as to who is responsible for freeing the memory). </p>
+<h5 id="ps03--example-1">Example</h5>
+<div class="hl"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="nf">emphasize</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="n">word</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">word</span><span class="p">.</span><span class="n">append</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="sc">'!'</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">mySentence</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Everything is awesome"</span><span class="p">;</span>
+<span class="w">    </span><span class="n">emphasize</span><span class="p">(</span><span class="n">mySentence</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>In the example, any change in to the variable <em>word</em> will also apply to <em>mySentence</em>.</p>
+<p><small><sup><strong>†</strong></sup> This method is also called <em>call by reference</em>.</small></p>
+<h4 id="ps03--213-passing-pointers">2.1.3. Passing Pointers</h4>
+<p>To avoid passing objects by value you can also pass a pointer to the object. The pointer itself can be either passed by value or by reference (although passing a pointer by reference is only useful if you want to change the value of the pointer variable of the caller, or you need the pointer variable's address for some reason).</p>
+<p>When passing a pointer we obtain a reference to the object but can also pass <code>nullptr</code> as an "uninitialized reference". </p>
+<h5 id="ps03--example-2">Example</h5>
+<div class="hl"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="nf">emphasize</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">*</span><span class="n">word</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">word</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">)</span>
+<span class="w">        </span><span class="k">return</span><span class="p">;</span>
+
+<span class="w">    </span><span class="n">word</span><span class="o">-&gt;</span><span class="n">append</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="sc">'!'</span><span class="p">);</span><span class="w"> </span><span class="c1">// same as (*word).append(3, '!');</span>
+<span class="p">}</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">mySentence</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Everything is awesome"</span><span class="p">;</span>
+<span class="w">    </span><span class="n">emphasize</span><span class="p">(</span><span class="o">&amp;</span><span class="n">mySentence</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>In this example, the function <code>emphasize</code> receives a string and if it is not <code>nullptr</code>, it adds 3 exclamation marks to the end of a string. </p>
+<p>This function accepts a pointer since it must perform the change on the caller's object. If we passed the string by value the change would not have been reflected to the caller. If we passed the string by reference we could not have passed <code>nullptr</code>.</p>
+<h2 id="ps03--3-classes">3. Classes</h2>
+<h3 id="ps03--31-general">3.1. General</h3>
+<p>A <code>class</code> (or <code>struct</code><sup>†</sup>) is a user-defined data type that contains variables of primitive data types and/or other classes.</p>
+<p>An <em>object</em> is an allocated instance (a variable) of a class data type.</p>
+<p>We shall start with a simple class example and move on later to classes that hold a resource.</p>
+<p><small><sup>†</sup> <em>Structures</em> in C++ are simply classes with <code>public</code> default access modifier.</small></p>
+<h5 id="ps03--example-3">Example</h5>
+<p>Header file <code>Point.h</code>:</p>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Point</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="n">Point</span><span class="p">();</span>
+<span class="w">    </span><span class="n">Point</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">xVal</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">yVal</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">move</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">dx</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">dy</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="nf">getX</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w"> </span><span class="c1">// this is a const method - it cannot change the object's data</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="nf">getY</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w"> </span><span class="c1">// ditto</span>
+<span class="p">};</span><span class="w"> </span><span class="c1">// note: a semicolon is required at the end of the class declaration</span>
+</code></pre></div>
+
+<p>Implementation file <code>Point.cpp</code>:</p>
+<div class="hl"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">"Point.h"</span>
+
+<span class="n">Point</span><span class="o">::</span><span class="n">Point</span><span class="p">()</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">x</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">y</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="n">Point</span><span class="o">::</span><span class="n">Point</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">xVal</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">yVal</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">x</span><span class="p">(</span><span class="n">xVal</span><span class="p">),</span><span class="w"> </span><span class="n">y</span><span class="p">(</span><span class="n">yVal</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="n">Point</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">dx</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">dy</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">dx</span><span class="p">;</span>
+<span class="w">    </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">dy</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kt">double</span><span class="w"> </span><span class="n">Point</span><span class="o">::</span><span class="n">getX</span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kt">double</span><span class="w"> </span><span class="n">Point</span><span class="o">::</span><span class="n">getY</span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="ps03--32-differences-from-java">3.2. Differences from Java</h3>
+<p>The syntax of classes in C++ is somewhat different than it is in Java;</p>
+<ul>
+<li>
+<p><strong>Declarations and implementations are separate<sup>†</sup></strong> - The class definition contains class variables and the declarations of the methods. The actual implementation is listed separately, where each method name is prefixed by the class name. The scope resolution operator (the :: operator) designates to which class the method belongs.</p>
+</li>
+<li>
+<p><strong>Semicolon at the end of the class</strong> - A semicolon at the end of the class declaration. Not placing it will result in a compilation error.</p>
+</li>
+<li>
+<p><strong>Public and private <u>section</u></strong> - In C++, there are public, private and protected <em>sections</em> as opposed to Java where each individual class member must be tagged separately.</p>
+</li>
+<li>
+<p><strong><code>Const</code> methods</strong> - <code>const</code> methods do not change the state of an object<sup>‡</sup>, can only call other <code>const</code> methods and cannot return non-const references or pointers to members of the class. They are declared with the keyword <code>const</code> after the parameter list (see example in section 3.1).</p>
+</li>
+<li>
+<p><strong><code>Const</code> objects</strong> - Once an object is declared as <code>const</code>, one can only use <code>const</code> methods on that object.</p>
+</li>
+</ul>
+<p><small><sup>†</sup> The separation of declaration and implementation is not mandatory and may be omitted for inner, local private or helper classes.</small></p>
+<p><small><sup>‡</sup> With the exception of data members marked as <code>mutable</code>.</small></p>
+<h5 id="ps03--example-4">Example</h5>
+<div class="hl"><pre><span></span><code><span class="p">...</span>
+<span class="k">const</span><span class="w"> </span><span class="n">Point</span><span class="w"> </span><span class="n">p</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">);</span>
+<span class="n">p</span><span class="p">.</span><span class="n">getY</span><span class="p">();</span><span class="w">         </span><span class="c1">// this is ok since getY is declared const</span>
+<span class="n">p</span><span class="p">.</span><span class="n">move</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">);</span><span class="w">      </span><span class="c1">// compilation error since move is not declared const</span>
+<span class="p">...</span>
+</code></pre></div>
+
+<h3 id="ps03--33-member-initialization-list">3.3. Member Initialization List</h3>
+<p>In C++ constructors, we use a <em>member initialization list</em> to initialize class variables. It appears after a single colon character, between the function declaration and the function body of the constructor. This code initialized the class variables and is executed before the code in the body of the constructor.</p>
+<p>Any class variable (field) that does not appear in this list it will be initialized with it's <em>default constructor</em>. If the object's class has no default constructor the compilation will fail. </p>
+<p>Const class variables can <em>only</em> be initialized in the <em>member initialization list</em>. Attempting to change their value anywhere else, <em>including in the constructor's body</em> will cause a compilation error.</p>
+<p>The order of initialization is according to the <strong>order the fields in the class</strong> - <strong>not the order in the <em>member initialization list</em></strong>. It is advisable to keep the order in the initialization list the same as in the class to avoid confusion.</p>
+<p>In the from section 3.1 the initialization list is <code>x(xVal), y(yVal)</code> as follows:</p>
+<div class="hl"><pre><span></span><code><span class="n">Point</span><span class="o">::</span><span class="n">Point</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">xVal</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">yVal</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">x</span><span class="p">(</span><span class="n">xVal</span><span class="p">),</span><span class="w"> </span><span class="n">y</span><span class="p">(</span><span class="n">yVal</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">                    </span><span class="o">^^^^^^^^^^^^^^^^^^</span>
+<span class="c1">//                  initialization list</span>
+</code></pre></div>
+
+<blockquote>
+<p>Notice that the <em>body</em> of this constructor is empty: <code>{}</code></p>
+</blockquote>
+<h5 id="ps03--curly-braces">Curly braces</h5>
+<p>Since C++11 you can also use curly braces for initialization;</p>
+<div class="hl"><pre><span></span><code><span class="n">Point</span><span class="o">::</span><span class="n">Point</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">xVal</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">yVal</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">x</span><span class="p">{</span><span class="n">xVal</span><span class="p">},</span><span class="w"> </span><span class="n">y</span><span class="p">{</span><span class="n">yVal</span><span class="p">}</span><span class="w"> </span><span class="p">{}</span>
+</code></pre></div>
+
+<h3 id="ps03--34-project-handling-and-division-into-files">3.4. Project Handling and Division into Files</h3>
+<p>As mentioned before, the declarations and the implementation are defined separately in C++. We place the class declaration file in a header file (e.g <code>Point.h</code>) and the class implementation in a cpp file (e.g. <code>Point.cpp</code>).</p>
+<p>It is possible to write implementation code within header files but requires special care and understanding of the implications of doing so. In this course we do not allow this.</p>
+<p>To avoid including a Header twice, we check whether a preprocessor unique variable is defined. If not, we define it and include the header. A common convention is to use the name of the header file as the preprocessor variable name. </p>
+<h5 id="ps03--example-5">Example</h5>
+<p>In the file <code>Point.h</code>:</p>
+<div class="hl"><pre><span></span><code><span class="cp">#ifndef POINT_H</span>
+<span class="cp">#define POINT_H</span>
+
+<span class="c1">// all the header file content goes here</span>
+
+<span class="cp">#endif</span>
+</code></pre></div>
+
+<p>The same can be achieve by using the <code>#pragma once</code> preprocessor directive. For example:</p>
+<div class="hl"><pre><span></span><code><span class="cp">#pragma once</span>
+
+<span class="c1">// all the header file content goes here</span>
+</code></pre></div>
+
+<p>In order to create an executable file (or a library) you need to <em>build</em> your project. To build the project you need to compile each class separately to object files and then link them.</p>
+<blockquote>
+<p>Important: the terms <em>preprocess</em>, <em>compile</em> and <em>link</em> are extremely important. If you are not familiar with them please refer to previous practical sessions! </p>
+</blockquote>
+<p><a target="_blank" rel="noopener" href="http://en.wikipedia.org/wiki/Make_software">Make</a> is a tool that can help with complex build processes (it is somewhat equivalent to Java's <em>Ant</em>).</p>
+<p><a target="_blank" rel="noopener" href="https://github.com/bguspl/bguspl.github.io/blob/main/code/srcPS3.tar.gz">Here</a> is an example of a project with 2 header files, 3 cpp files and a make file.</p>
+<h2 id="ps03--4-objects">4. Objects</h2>
+<h3 id="ps03--41-general">4.1. General</h3>
+<p>An object is an instance of a class.</p>
+<p>In C++, object variables hold <em>values</em>, not <em>references</em>. In the variable declaration you supply the parameters to the constructor after the variable name: </p>
+<div class="hl"><pre><span></span><code><span class="c1">// create the variable using the constructor Point::Point(double xVal, double yVal)</span>
+<span class="n">Point</span><span class="w"> </span><span class="nf">p</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span><span class="w"> </span>
+</code></pre></div>
+
+<p>If you do not supply construction parameters, then the object will be constructed using the default (no arguments) constructor: </p>
+<div class="hl"><pre><span></span><code><span class="c1">// create the variable using the (default) constructor Time::Time()</span>
+<span class="n">Time</span><span class="w"> </span><span class="n">now</span><span class="p">;</span>
+</code></pre></div>
+
+<blockquote>
+<p>Note: In Java, <code>Time now</code> would create an uninitialized reference. In C++, it allocates and constructs an actual object.</p>
+</blockquote>
+<h3 id="ps03--41-the-dot-and-arrow-operators">4.1. The Dot and Arrow Operators</h3>
+<p>The dot (.) operator and the arrow (-&gt;) operator are used to reference class members.</p>
+<p>The dot operator in C++ is similar to Java's dot operator.</p>
+<p>The arrow operator is used to dereference a point first and then reference the class member.</p>
+<h5 id="ps03--example-6">Example</h5>
+<div class="hl"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="w"> </span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">Point</span><span class="w"> </span><span class="o">*</span><span class="n">p1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Point</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Point</span><span class="w"> </span><span class="n">p2</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">);</span>
+<span class="w">    </span><span class="p">(</span><span class="o">*</span><span class="n">p1</span><span class="p">).</span><span class="n">getX</span><span class="p">();</span>
+<span class="w">    </span><span class="n">p1</span><span class="o">-&gt;</span><span class="n">getX</span><span class="p">();</span><span class="w"> </span><span class="c1">// exactly the same as (*p1).getX()</span>
+<span class="w">    </span><span class="n">p2</span><span class="p">.</span><span class="n">getX</span><span class="p">();</span>
+<span class="w">    </span><span class="p">(</span><span class="o">&amp;</span><span class="n">p2</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">getX</span><span class="p">();</span><span class="w"> </span><span class="c1">// exactly the same as p2.getX()</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="ps03--42-the-this-pointer">4.2. The <code>this</code> Pointer</h3>
+<p>In C++ every object can access it's own address using the keyword <code>this</code> (a.k.a. the <code>this</code> pointer). It is an implicit (hidden) parameter to all non-static class methods and is used within the class method to refer to the invoking object.</p>
+<p>If a method variable name is the same as a class variable it is said that it <em>shadows</em> the variable. A possible usage of the <code>this</code> pointer is to differentiate between method arguments and class variables - however, it is better to <em>avoid these situation altogether by using different names</em> (see in the example below).</p>
+<p>The <code>this</code> pointer is an <code>rvalue</code> (and therefore it cannot be modified).</p>
+<h5 id="ps03--example-7">Example</h5>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MyClass</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">variable</span><span class="p">;</span>
+
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">setVariable</span><span class="p">(</span><span class="kt">int</span><span class="p">);</span>
+<span class="p">};</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">MyClass</span><span class="o">:</span><span class="n">setVariable</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">variable</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">variable</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">variable</span><span class="p">;</span><span class="w"> </span><span class="c1">// possible, but not recommended</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>However, a more common way to do this is by using :: (the scope resolution operator):</p>
+<div class="hl"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">MyClass</span><span class="o">:</span><span class="n">setVariable</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">aVariable</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">MyClass</span><span class="o">::</span><span class="n">variable</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">variable</span><span class="p">;</span><span class="w"> </span><span class="c1">// also possible but not recommended</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Or better yet - avoid this altogether by using different names:</p>
+<div class="hl"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">MyClass</span><span class="o">:</span><span class="n">setVariable</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">_variable</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">variable</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_variable</span><span class="p">;</span><span class="w"> </span><span class="c1">// recommended - avoid shadowing altogether</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<blockquote>
+<p>Notes: </p>
+<ol>
+<li>
+<p>In C++ <code>this</code> is an rvalue and cannot be changed.</p>
+</li>
+<li>
+<p>C++ allows objects to destroy themselves by executing the code:</p>
+</li>
+</ol>
+<p><code>c++
+   delete this; // not recommended!</code></p>
+<p>However, this requires special handling and is <strong>not</strong> recommended.</p>
+</blockquote>
+<h3 id="ps03--43-creation-of-objects">4.3. Creation of Objects</h3>
+<p>As in Java, in C++, objects are created by calling a class <em>constructor</em>. In addition to regular constructors, there are a few additional "special" constructors and related methods. </p>
+<p>In the definition of constructors there is no return value but they always return a constructed object (unless an exception is thrown). </p>
+<p>Constructors can be called explicitly but there are also various situations in which they are called implicitly (some examples below).</p>
+<h4 id="ps03--431-the-default-constructor">4.3.1. The Default Constructor</h4>
+<p>A <em>default constructor</em> is a constructor that can be called with no arguments (it either accepts no arguments or has default values for all it's arguments).</p>
+<h5 id="ps03--example-8">Example</h5>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MyClass1</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="p">...</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="n">MyClass1</span><span class="p">();</span><span class="w"> </span><span class="c1">// default constructor</span>
+<span class="p">};</span>
+
+<span class="n">MyClass1</span><span class="w"> </span><span class="n">mc11</span><span class="p">;</span><span class="w"> </span><span class="c1">// implicit call to the default constructor</span>
+<span class="n">MyClass1</span><span class="w"> </span><span class="n">mc12</span><span class="p">{};</span><span class="w"> </span><span class="c1">// explicit call to the default constructor</span>
+</code></pre></div>
+
+<p>If a class has no explicitly defined constructors (of any kind), the compiler will automatically generate a <em>default constructor</em> for it.</p>
+<h5 id="ps03--example-9">Example</h5>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MyClass2</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+<span class="w">    </span><span class="c1">// a default constructor was automatically generated by the compiler</span>
+<span class="p">};</span>
+
+<span class="n">MyClass2</span><span class="w"> </span><span class="n">mc21</span><span class="p">;</span><span class="w"> </span><span class="c1">// implicit call to the default constructor</span>
+<span class="n">MyClass2</span><span class="w"> </span><span class="n">mc22</span><span class="p">{};</span><span class="w"> </span><span class="c1">// explicit call to the default constructor</span>
+</code></pre></div>
+
+<blockquote>
+<p>Note: Since C++11 you can force the compiler to generate or to not generate such methods by using the keywords <code>default</code> and <code>delete</code>. For example: <code>MyClass4() = default;</code> <code>MyClass4() = delete;</code></p>
+</blockquote>
+<h4 id="ps03--432-the-copy-constructor">4.3.2. The Copy Constructor</h4>
+<p>A <em>copy constructor</em> is a constructor who's first parameter is a reference of the same class (a regular reference or a <code>const</code> reference) and either accepts no arguments or has default values for all it's other arguments.</p>
+<p>If a class has no explicitly defined copy constructor the compiler will automatically generate a default copy constructor for it that receives a <code>const</code> reference.</p>
+<h5 id="ps03--example-10">Example</h5>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MyClass3</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="p">...</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="n">MyClass3</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">MyClass3</span><span class="w"> </span><span class="o">&amp;</span><span class="n">other</span><span class="p">);</span>
+<span class="p">};</span>
+
+<span class="n">MyClass3</span><span class="w"> </span><span class="n">mc31</span><span class="p">;</span>
+<span class="n">MyClass3</span><span class="w"> </span><span class="n">mc32</span><span class="p">{</span><span class="n">mc31</span><span class="p">};</span><span class="w"> </span><span class="c1">// explicit call to the copy constructor</span>
+
+<span class="n">someFunc</span><span class="p">(</span><span class="n">MyClass3</span><span class="w"> </span><span class="n">mc3</span><span class="p">)</span><span class="w"> </span><span class="p">{...}</span>
+
+<span class="n">someFunc</span><span class="p">(</span><span class="n">mc31</span><span class="p">);</span><span class="w"> </span><span class="c1">// implicit call to the copy constructor</span>
+</code></pre></div>
+
+<h3 id="ps03--44-destruction-of-objects">4.4. Destruction of Objects</h3>
+<p>When an object is going to be destroyed (when it goes out of scope or because of a explicit use of <code>delete</code>), a special member function called a <em>destructor</em> is automatically called. The purpose of the <em>destructor</em> is to release any resources that were held by the object and perform any other necessary cleanup.</p>
+<p>The <em>destructor</em> does not receive any arguments and does not return a value.</p>
+<p>The name of the destructor is the class name preceded by a tilde symbol (~).</p>
+<p>If a class has no explicitly defined destructor, the compiler will automatically generate a default destructor for it.</p>
+<h5 id="ps03--example-11">Example</h5>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MyClass4</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">x</span><span class="p">;</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="n">MyClass4</span><span class="p">();</span>
+<span class="w">    </span><span class="o">~</span><span class="n">MyClass4</span><span class="p">();</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="n">MyClass4</span><span class="o">::</span><span class="n">MyClass4</span><span class="p">()</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">x</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="n">MyClass4</span><span class="o">::~</span><span class="n">MyClass4</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">delete</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<h3 id="ps03--45-assigning-objects">4.5 Assigning Objects</h3>
+<p>The <em>copy assignment operator</em> is called whenever an object appears on the left side of an assignment expression (and in some other situations). It takes exactly one parameter that is an object or a reference (or const reference) of the same class and returns a reference to an object of the class.</p>
+<p>If a class has no explicitly defined copy assignment constructor the compiler will automatically generate a default copy constructor for it that receives a const reference.</p>
+<p>The copy assignment operator must not throw exceptions (this may leave the object in an invalid state). If the automatically-generated default copy assignment operator may throw exceptions, one must be written explicitly.</p>
+<h5 id="ps03--example-copy-assignment-operator-of-myclass4">Example (copy assignment operator of MyClass4)</h5>
+<div class="hl"><pre><span></span><code><span class="n">MyClass</span><span class="o">::</span><span class="n">MyClass4</span><span class="w"> </span><span class="o">&amp;</span><span class="k">operator</span><span class="o">=</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">MyClass4</span><span class="w"> </span><span class="o">&amp;</span><span class="n">other</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">other</span><span class="p">)</span><span class="w"> </span><span class="c1">// if this is the same as other. do nothing.</span>
+<span class="w">        </span><span class="o">*</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">other</span><span class="p">.</span><span class="n">x</span><span class="p">;</span><span class="w"> </span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="o">*</span><span class="k">this</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="n">MyClass4</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+<span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="c1">// calls the copy assignment operator</span>
+</code></pre></div>
+
+<blockquote>
+<p>Note: using assignment in the variable declaration (e.g. <code>MyClass3 x, y = x;</code>) will actually call the <em>copy constructor</em> (and <strong>not</strong> the copy assignment operator).</p>
+</blockquote>
+<h3 id="ps03--46-the-rule-of-3">4.6. The Rule of 3</h3>
+<p>If a class requires a user-defined destructor, a user-defined copy constructor, or a user-defined copy assignment operator, it almost certainly requires all three.[^1]</p>
+<blockquote>
+<p>Note: </p>
+<p>Since C++11 there are also "The Rule of 5" and since C++20 - "The Rule of Zero" [^1]</p>
+</blockquote>
+<h2 id="ps03--5-a-complete-example-string-queue-stack-class">5. A Complete Example: String Queue-Stack Class</h2>
+<blockquote>
+<p>Sources and makefile for this example are <a target="_blank" rel="noopener" href="https://github.com/bguspl/bguspl.github.io/raw/main/code/StringQueueStack.zip">here</a>.</p>
+</blockquote>
+<p>In this example we implement an efficient data structure that can operate both as a queue and as a stack. It is implemented using a dynamic (linked) list of strings. Strings can be added from both ends of the list but can be removed only from the head. The class supports (deep) copy and assignment. We will demonstrate declarations of the class's destructor, copy constructor, and assignment operator.</p>
+<blockquote>
+<p>Note: in this particular example, it is (by design) the caller's responsibility to free the memory of the strings returned from pop()</p>
+</blockquote>
+<p>Supported operations are:</p>
+<ul>
+<li>
+<p>pop - removes the string at the head of the list and return it or nullptr if the stack is empty.</p>
+</li>
+<li>
+<p>push - pushes a string to the head of the list.</p>
+</li>
+<li>
+<p>append - inserts a string to the end of the list.</p>
+</li>
+<li>
+<p>clear - clears up the list (freeing all memory).</p>
+</li>
+</ul>
+<p>The Link class represents a single node in the list.</p>
+<h3 id="ps03--51-object-diagram">5.1. Object Diagram</h3>
+<p><img loading="lazy" alt="StringQueueStack" src="assets/meni/img/StringQueueStack.jpg" /></p>
+<h3 id="ps03--52-the-file-stringqueuestackh">5.2. The File <code>StringQueueStack.h</code>:</h3>
+<div class="hl"><pre><span></span><code><span class="cp">#pragma once</span>
+
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string&gt;</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">StringQueueStack</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">Link</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">*</span><span class="w"> </span><span class="n">data</span><span class="p">;</span>
+<span class="w">        </span><span class="n">Link</span><span class="o">*</span><span class="w"> </span><span class="n">next</span><span class="p">;</span>
+<span class="w">        </span><span class="n">Link</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">*</span><span class="w"> </span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="n">Link</span><span class="o">*</span><span class="w"> </span><span class="n">next</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">first</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">last</span><span class="p">;</span><span class="w"> </span><span class="c1">// declares first, last as class variables of type "pointer to struct Link"</span>
+
+<span class="k">public</span><span class="o">:</span>
+
+<span class="w">    </span><span class="n">StringQueueStack</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">default</span><span class="p">;</span>
+
+<span class="w">    </span><span class="c1">// the rule of 3</span>
+<span class="w">    </span><span class="n">StringQueueStack</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StringQueueStack</span><span class="o">&amp;</span><span class="w"> </span><span class="n">other</span><span class="p">);</span>
+<span class="w">    </span><span class="o">~</span><span class="n">StringQueueStack</span><span class="p">();</span>
+<span class="w">    </span><span class="n">StringQueueStack</span><span class="o">&amp;</span><span class="w"> </span><span class="k">operator</span><span class="o">=</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StringQueueStack</span><span class="o">&amp;</span><span class="w"> </span><span class="n">other</span><span class="p">);</span>
+
+<span class="w">    </span><span class="c1">// other class methods</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">push</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">data</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">append</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">data</span><span class="p">);</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">*</span><span class="w"> </span><span class="nf">pop</span><span class="p">();</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">clear</span><span class="p">();</span>
+<span class="p">};</span>
+</code></pre></div>
+
+<h3 id="ps03--53-the-file-stringqueuestackcpp">5.3. The File <code>StringQueueStack.cpp</code>:</h3>
+<div class="hl"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">"StringQueueStack.h"</span>
+
+<span class="n">StringQueueStack</span><span class="o">::</span><span class="n">Link</span><span class="o">::</span><span class="n">Link</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">*</span><span class="w"> </span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="n">StringQueueStack</span><span class="o">::</span><span class="n">Link</span><span class="o">*</span><span class="w"> </span><span class="n">next</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">data</span><span class="p">(</span><span class="n">data</span><span class="p">),</span><span class="w"> </span><span class="n">next</span><span class="p">(</span><span class="n">next</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="n">StringQueueStack</span><span class="o">::</span><span class="n">push</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">data</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Link</span><span class="p">{</span><span class="k">new</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="p">(</span><span class="n">data</span><span class="p">),</span><span class="w"> </span><span class="n">first</span><span class="p">};</span><span class="w"> </span><span class="c1">// insert a new link before first</span>
+
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">last</span><span class="p">)</span>
+<span class="w">        </span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">first</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="n">StringQueueStack</span><span class="o">::</span><span class="n">append</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">data</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">Link</span><span class="o">*</span><span class="w"> </span><span class="n">newLink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Link</span><span class="p">{</span><span class="k">new</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="p">(</span><span class="n">data</span><span class="p">),</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">};</span>
+
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">last</span><span class="p">)</span>
+<span class="w">        </span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">last</span><span class="o">-&gt;</span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">newLink</span><span class="p">;</span><span class="w"> </span><span class="c1">// evaluates "last-&gt;next = newLink" and then "last = last-&gt;next"</span>
+<span class="w">    </span><span class="k">else</span>
+<span class="w">        </span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">newLink</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">*</span><span class="w"> </span><span class="n">StringQueueStack</span><span class="o">::</span><span class="n">pop</span><span class="p">()</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">first</span><span class="p">)</span><span class="w"> </span><span class="c1">// stack is empty?</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">last</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">first</span><span class="p">)</span><span class="w"> </span><span class="c1">// only 1 item in the stack?</span>
+<span class="w">        </span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span>
+
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">*</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">first</span><span class="o">-&gt;</span><span class="n">data</span><span class="p">;</span><span class="w"> </span><span class="c1">// save the data so that we can return it later</span>
+<span class="w">    </span><span class="n">Link</span><span class="o">*</span><span class="w"> </span><span class="n">oldHead</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">first</span><span class="p">;</span><span class="w"> </span><span class="c1">// save the head so that we can free it later</span>
+<span class="w">    </span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">first</span><span class="o">-&gt;</span><span class="n">next</span><span class="p">;</span><span class="w"> </span><span class="c1">// set the head to whatever comes next</span>
+<span class="w">    </span><span class="k">delete</span><span class="w"> </span><span class="n">oldHead</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">data</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="n">StringQueueStack</span><span class="o">::</span><span class="n">clear</span><span class="p">()</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
+<span class="w">        </span><span class="k">delete</span><span class="w"> </span><span class="n">pop</span><span class="p">();</span><span class="w"> </span><span class="c1">// delete the data</span>
+<span class="p">}</span>
+
+<span class="n">StringQueueStack</span><span class="o">::</span><span class="n">StringQueueStack</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StringQueueStack</span><span class="o">&amp;</span><span class="w"> </span><span class="n">other</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">first</span><span class="p">{</span><span class="nb">nullptr</span><span class="p">},</span><span class="w"> </span><span class="n">last</span><span class="p">{</span><span class="nb">nullptr</span><span class="p">}</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="o">*</span><span class="k">this</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">other</span><span class="p">;</span><span class="w"> </span><span class="c1">// invoke copy assignment operator to do the work for us</span>
+<span class="p">}</span>
+
+<span class="n">StringQueueStack</span><span class="o">::~</span><span class="n">StringQueueStack</span><span class="p">()</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">clear</span><span class="p">();</span>
+<span class="p">}</span>
+
+<span class="n">StringQueueStack</span><span class="o">&amp;</span><span class="w"> </span><span class="n">StringQueueStack</span><span class="o">::</span><span class="k">operator</span><span class="o">=</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StringQueueStack</span><span class="o">&amp;</span><span class="w"> </span><span class="n">other</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">other</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c1">// is this not self assignment?</span>
+<span class="w">        </span><span class="n">clear</span><span class="p">();</span>
+
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">Link</span><span class="o">*</span><span class="w"> </span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">other</span><span class="p">.</span><span class="n">first</span><span class="p">;</span><span class="w"> </span><span class="n">link</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span><span class="w"> </span><span class="n">link</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">link</span><span class="o">-&gt;</span><span class="n">next</span><span class="p">)</span>
+<span class="w">            </span><span class="n">append</span><span class="p">(</span><span class="n">link</span><span class="o">-&gt;</span><span class="n">data</span><span class="o">-&gt;</span><span class="n">c_str</span><span class="p">());</span><span class="w"> </span><span class="c1">// append will keep the correct order</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="o">*</span><span class="k">this</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="ps03--54-execution-example">5.4 Execution Example:</h3>
+<div class="hl"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">"StringQueueStack.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">pushAndPrint</span><span class="p">(</span><span class="n">StringQueueStack</span><span class="o">*</span><span class="w"> </span><span class="n">sqs</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">s</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"Pushing "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="w">    </span><span class="n">sqs</span><span class="o">-&gt;</span><span class="n">push</span><span class="p">(</span><span class="n">s</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">appendAndPrint</span><span class="p">(</span><span class="n">StringQueueStack</span><span class="o">*</span><span class="w"> </span><span class="n">sqs</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">s</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"Appending "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="w">    </span><span class="n">sqs</span><span class="o">-&gt;</span><span class="n">append</span><span class="p">(</span><span class="n">s</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">popAndPrint</span><span class="p">(</span><span class="n">StringQueueStack</span><span class="o">*</span><span class="w"> </span><span class="n">sqs</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">*</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sqs</span><span class="o">-&gt;</span><span class="n">pop</span><span class="p">();</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"Popped: "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="w">    </span><span class="k">delete</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">StringQueueStack</span><span class="o">*</span><span class="w"> </span><span class="n">sqs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">StringQueueStack</span><span class="p">{};</span>
+
+<span class="w">    </span><span class="n">pushAndPrint</span><span class="p">(</span><span class="n">sqs</span><span class="p">,</span><span class="w"> </span><span class="s">"1"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">pushAndPrint</span><span class="p">(</span><span class="n">sqs</span><span class="p">,</span><span class="w"> </span><span class="s">"2"</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">popAndPrint</span><span class="p">(</span><span class="n">sqs</span><span class="p">);</span>
+<span class="w">    </span><span class="n">popAndPrint</span><span class="p">(</span><span class="n">sqs</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">appendAndPrint</span><span class="p">(</span><span class="n">sqs</span><span class="p">,</span><span class="w"> </span><span class="s">"1"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">appendAndPrint</span><span class="p">(</span><span class="n">sqs</span><span class="p">,</span><span class="w"> </span><span class="s">"2"</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">popAndPrint</span><span class="p">(</span><span class="n">sqs</span><span class="p">);</span>
+<span class="w">    </span><span class="n">popAndPrint</span><span class="p">(</span><span class="n">sqs</span><span class="p">);</span>
+
+<span class="w">    </span><span class="k">delete</span><span class="w"> </span><span class="n">sqs</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code>Pushing 1
+Pushing 2
+Popped: 2
+Popped: 1
+Appending 1
+Appending 2
+Popped: 1
+Popped: 2
+</code></pre></div>
+
+<h2 id="ps03--6-additional-links">6. Additional Links</h2>
+<ul>
+<li>
+<p><a target="_blank" rel="noopener" href="http://pages.cs.wisc.edu/~hasti/cs368/CppTutorial/NOTES/CLASSES-PTRS.html">examples1</a></p>
+</li>
+<li>
+<p><a target="_blank" rel="noopener" href="http://www.cs.fiu.edu/~weiss/phc++/code/">examples2</a></p>
+</li>
+<li>
+<p><a target="_blank" rel="noopener" href="http://mathbits.com/MathBits/CompSci/Pointers/Functions.htm">Pointers and Functions</a></p>
+</li>
+<li>
+<p><a target="_blank" rel="noopener" href="http://duramecho.com/ComputerInformation/WhyHowCppConst.html">The C++ 'const' declaration</a></p>
+</li>
+</ul>

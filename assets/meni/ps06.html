@@ -1,0 +1,560 @@
+<h1 id="ps06--practical-session-06-threads-and-concurrency-safety">Practical Session #06 - Threads and Concurrency / Safety</h1>
+<h3 id="ps06--general">General</h3>
+<p>All the computer programs you've seen so far were sequential – only one thing was performed at any given time. Sometimes it is desirable to do several things simultaneously.</p>
+<p>Modern operating systems (Windows / Linux / OSX) allow the execution of several programs (several processes) at the same time. If the tasks to be performed are not related in any way, using a different process for each task is a good solution. If the tasks are somewhat related, and need to share data between them, it is beneficial to put them inside the same process, so they can share resources (e.g., memory, code and files). This is achieved using Threads.</p>
+<p>Threads enable us to perform several tasks at a given time. Several Threads can run simultaneously on a single process, sharing its resources. Special care should be taken when using those shared resources.</p>
+<p>In this practical session we will learn how to use Threads in Java, and discuss some of the problems that arise from Threads usage. In future practical sessions, we'll see how to solve these problems.</p>
+<h3 id="ps06--code-files">Code Files</h3>
+<p>All the code examples presented in class are available here.</p>
+<p>Please make sure to compile and run (and understand) them at home.</p>
+<h3 id="ps06--threads">Threads</h3>
+<h3 id="ps06--multitasking-vs-multithreading">Multitasking vs. Multithreading</h3>
+<p>Shared Resources.</p>
+<p>Context Switching.</p>
+<h3 id="ps06--how-to-use-threads">How to use Threads</h3>
+<p>In order to run several tasks in parallel, two steps should be taken:</p>
+<p>Define the tasks.</p>
+<p>Create threads and assign each with a task.</p>
+<p>Defining a task is done by implementing the Runnable interface. This is a very simple interface with a single method: void run(), which defines the work unit (task) to be performed.</p>
+<div class="hl"><pre><span></span><code>class SimpleRunnable implements Runnable {
+
+    private int num;
+
+    public SimpleRunnable(int i) {
+        this.num = i;
+    }
+
+    public void run() {
+        for (int i = 0; i &lt; 5; i++) {
+        System.out.print(num);
+    }
+    }
+}
+</code></pre></div>
+
+<p>We will now see two ways of assigning tasks to a thread.</p>
+<p>The first way to run threads is by using Java's Thread class. Thread is a class which its constructor takes a single Runnable object. Upon calling the start() method, the thread will invoke the supplied Runnable run() method (without blocking the calling thread). Calling start() - first sets up the thread internals (allocates resources), then when it is ready, calls the Runnable run() method.</p>
+<p>Implementing Runnable, and creating a Thread that will run it. (See Threads01.java and its output Threads01.txt)</p>
+<p>Here is an example of using the Thread mechanism:</p>
+<div class="hl"><pre><span></span><code>public class Threads01e {
+
+    public static void main(String[] args) {
+
+        for (int i = 0; i &lt; 2; i++) {
+            Runnable r = new SimpleRunnable(i);
+            Thread t = new Thread(r);
+            t.start();
+        }
+    }
+}
+</code></pre></div>
+
+<p>Another way of running threads is by using Java's Executor framework. An Executor is a service that internally manages one or more threads and allows you to assign tasks for them. There are many types of Executors (each of them with a different policy regarding how to manage the internal threads – how many tasks should be performed at the same time, etc), but all of them implement the ExecutorService interface.</p>
+<p>In the following example, we create several Runnable tasks, and them pass them to the ExecutorService for execution.</p>
+<p>Implementing Runnable and passing it to an Executor. (See Threads01e.java and its output Threads01e.txt).</p>
+<div class="hl"><pre><span></span><code>public class Threads01e {
+
+    public static void main(String[] args) {
+
+        ExecutorService e = Executors.newFixedThreadPool(3);
+
+        for (int i = 0; i &lt; 5; i++) {
+            Runnable r = new SimpleRunnable(i);
+            e.execute(r);
+        }
+        e.shutdown(); // the executor won't accept any more tasks, and will
+                      // kill all of its threads when the submitted tasks are done.
+    }
+}
+</code></pre></div>
+
+<p>Note the decoupling of "task submission" (creating a Runnable) from task execution (creating a thread for the task and calling "start()")</p>
+<h3 id="ps06--concurrency-safety">Concurrency / Safety</h3>
+<h3 id="ps06--shared-resources">Shared Resources</h3>
+<p>Safety problems arise when multiple threads access the same resource. But what exactly is a shared resource?</p>
+<p>A shared resource is any object that is visible to several threads. This includes global (static) objects, non-primitive method parameters and class members, but not local function variables.</p>
+<p>Consider the following example illustrating a problem with sharing a resource that is mutable (value can be changed) between different threads in the system.</p>
+<h3 id="ps06--the-example-is-available-here-unprotectedcounter">The example is available here: unprotectedCounter</h3>
+<div class="hl"><pre><span></span><code>public class Counter{
+    private int count;
+
+    public Counter(){
+        count = 0;
+    }
+
+    public void increment(){
+        count++;
+    }
+
+    public int getValue(){
+        return count;
+    }
+}
+
+public class Incrementor implements Runnable {
+
+    private Counter counter;
+
+    public Incrementor(Counter ctr) {
+        counter = ctr;
+    }
+
+    public void run() {
+        for (int i = 0; i&lt;500; i++) {
+                counter.increment();
+        }
+    }
+}
+
+public class Threads03 {
+
+    public static void main(String[] a) throws InterruptedException {
+
+        for (int i=0;i&lt;10;i++){
+
+            Counter ctr = new Counter();
+
+            Thread t1 = new Thread(new Incrementor(ctr));
+            Thread t2 = new Thread(new Incrementor(ctr));
+
+            t1.start();
+            t2.start();
+
+            t1.join();
+            t2.join();
+
+            System.out.println("Attempt " + i + ", total value: " + ctr.getValue());
+        }
+    }
+}
+</code></pre></div>
+
+<p>The following is a possible output for this code:</p>
+<h3 id="ps06--attempt-0-total-value-1000">Attempt 0, total value: 1000</h3>
+<h3 id="ps06--attempt-1-total-value-1000">Attempt 1, total value: 1000</h3>
+<h3 id="ps06--attempt-2-total-value-1000">Attempt 2, total value: 1000</h3>
+<h3 id="ps06--attempt-3-total-value-972">Attempt 3, total value: 972</h3>
+<h3 id="ps06--attempt-4-total-value-972">Attempt 4, total value: 972</h3>
+<h3 id="ps06--attempt-5-total-value-979">Attempt 5, total value: 979</h3>
+<h3 id="ps06--attempt-6-total-value-907">Attempt 6, total value: 907</h3>
+<h3 id="ps06--attempt-7-total-value-685">Attempt 7, total value: 685</h3>
+<h3 id="ps06--attempt-8-total-value-1000">Attempt 8, total value: 1000</h3>
+<h3 id="ps06--attempt-9-total-value-1000">Attempt 9, total value: 1000</h3>
+<p>Why does this happen? Let's consider the following lines:</p>
+<div class="hl"><pre><span></span><code>public void increment(){
+    count++;
+}
+</code></pre></div>
+
+<p>The second line in this code involves three basic operations:</p>
+<h3 id="ps06--read-the-value-of-count">Read the value of count</h3>
+<h3 id="ps06--increment-that-value-by-1">Increment that value by 1</h3>
+<p>Assign the new value to count</p>
+<p>Let's say a thread is preempted after he performed operations #1 (read value X) and #2 (will save X+1 but not assign it to count yet). If another thread tries to perform those actions, the value of count he reads at #1 is not yet updated (value X). This means that both of these threads will assign the same value (X+1) to count. Because of this, a lot of increment operations can be lost.</p>
+<p>This example demonstrates the problematic nature of sharing resources between threads. In order to take care of this problem, we need to handle synchronization in a way that doesn't allow the threads to access the problematic parts of our code (the increment part) at the same time.</p>
+<h3 id="ps06--threads-can-be-dangerous">Threads can be Dangerous</h3>
+<p>As we have just seen, having things run "at the same time, in the same place", can be dangerous. The two tasks can interfere with each other, and unexpected results might occur.</p>
+<p>Below, we present another problem that may occur in multi-threaded environment - the invariant of an object may break!</p>
+<h3 id="ps06--invariant-violation">Invariant violation</h3>
+<p>In this example we use the object Even, which holds an even numeric counter. We'll define the pre and post conditions and see if they are being kept.</p>
+<p>The conditions are kept when using a single thread; yet in a multi-threaded environment this class is not safe: See Threads03.java and its output Threads03.txt.</p>
+<div class="hl"><pre><span></span><code>public class Threads03 {
+
+    public static void main(String[] args) {
+
+        ExecutorService e = Executors.newFixedThreadPool(10);
+        Even ev = new Even();
+        for (int i = 0; i &lt; 5; i++) {
+            e.execute(new EvenTask(ev));
+        }
+        e.shutdown();
+    }
+}
+
+class EvenTask implements Runnable {
+
+    Even m_even;
+
+    EvenTask(Even even) {
+        m_even = even;
+    }
+
+    public void run() {
+        for (int i = 0; i &lt; 5; i++) {
+            System.out.println(m_even.next());
+        }
+    }
+}
+
+/**
+ * (unsafe) Even object, producing a greater even number on each call to next()
+ */
+class Even {
+
+    private int n = 0;
+
+    /**
+     * return an even number.
+     * @return an even number not returned before by this object.
+     */
+    //@ pre-condition: n is even
+    public int next() {
+
+        n++;
+        // sleep(30) will cause synchronization problem to occur more frequently in this example.
+        // in a real application (without the sleep) the problem will be rare.
+        // thats precisely what makes it dangerous!
+        try {Thread.sleep(30);} catch (InterruptedException e) {}
+        n++;
+
+        return n;
+    }
+    //@ post-condition: n is greater by two
+}
+</code></pre></div>
+
+<p>The following is a possible output for this code:</p>
+<p>..</p>
+<h3 id="ps06--9">9</h3>
+<h3 id="ps06--17">17</h3>
+<h3 id="ps06--20">20</h3>
+<h3 id="ps06--19">19</h3>
+<h3 id="ps06--18">18</h3>
+<h3 id="ps06--16">16</h3>
+<h3 id="ps06--26">26</h3>
+<h3 id="ps06--30">30</h3>
+<h3 id="ps06--29">29</h3>
+<h3 id="ps06--27">27</h3>
+<p>..</p>
+<p>A simple solution: check if the pre / post conditions are broken, and throw an exception if so: Threads04.java and its output Threads04.txt.</p>
+<div class="hl"><pre><span></span><code>public class EvenTask implements Runnable {
+
+    private Even m_even;
+
+    public EvenTask(Even even) {
+        m_even = even;
+    }
+
+    public void run() {
+        for (int i = 0; i &lt; 5; i++) {
+            try {
+                System.out.println(m_even.next());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+}
+
+class Even {
+
+    private long n = 0;
+
+    /**
+     * return an even number.
+     * @return an even number not returned before by this object.
+     * @throws NotEvenException in case a pre- or post- condition is broken.
+     */
+    //@ pre-condition: n is even
+    public long next() throws Exception {
+
+        if (n%2 != 0) {
+            throw new Exception("PRE: n is not even!");
+        }
+        n++;
+
+        try {Thread.sleep(30);} catch (InterruptedException e) {}
+
+        n++;
+        if (n%2 != 0) {
+            throw new Exception("POST: n is not even!");
+        }
+        return n;
+    }
+    //@ post-condition : n is greater in two
+}
+</code></pre></div>
+
+<p>The following is a possible output for this code:</p>
+<p>/**</p>
+<ul>
+<li>
+<p>Exception in Thread-2</p>
+</li>
+<li>
+<p>NotEvenException: PRE: n is not even!</p>
+</li>
+<li>
+<p>at Even.next(Threads08.java:43)</p>
+</li>
+<li>
+<p>at EvenThread.run(Threads08.java:28)</p>
+</li>
+<li>
+<p>Exception in Thread-6</p>
+</li>
+<li>
+<p>NotEvenException: PRE: n is not even!</p>
+</li>
+<li>
+<p>at Even.next(Threads08.java:43)</p>
+</li>
+<li>
+<p>at EvenThread.run(Threads08.java:28)</p>
+</li>
+<li>
+<p>Exception in Thread-9</p>
+</li>
+<li>
+<p>NotEvenException: PRE: n is not even!</p>
+</li>
+<li>
+<p>at Even.next(Threads08.java:43)</p>
+</li>
+<li>
+<p>at EvenThread.run(Threads08.java:28)</p>
+</li>
+<li>
+<p>Exception in Thread-10</p>
+</li>
+<li>
+<p>NotEvenException: PRE: n is not even!</p>
+</li>
+<li>
+<p>at Even.next(Threads08.java:43)</p>
+</li>
+<li>
+<p>at EvenThread.run(Threads08.java:28)</p>
+</li>
+<li>
+<p>2</p>
+</li>
+<li>
+<p>4</p>
+</li>
+<li>
+<p>6</p>
+</li>
+<li>
+<p>8</p>
+</li>
+<li>
+<p>10</p>
+</li>
+</ul>
+<p>*/</p>
+<p>It doesn't really solve the problem – we may still get a bad output and no exception.</p>
+<p>Notice that the last number of the output can be less then 50, this means that the command n++ in the next() method hadn't been executed 25 times as you would expect.</p>
+<h3 id="ps06--this-can-happen-for-several-reasons">This can happen for several reasons:</h3>
+<p>In first example it happens since n++ is not an atomic command and is composed of 3 atomic actions.</p>
+<p>In the second example it might happen due to the exception catching in the main loop of the run function (which terminates the incrementing of the Even object), but also due to the fact that n++ is not an atomic command.</p>
+<p>To understand more about what commands are composed of, you can print the java byte code generated after its compilation using the console command javap -c [name of the tested class file]</p>
+<p>Further details on javap can be found here.</p>
+<h3 id="ps06--few-design-approaches-towards-avoiding-safety-problems">Few Design Approaches towards Avoiding Safety Problems</h3>
+<h3 id="ps06--1-thread-confinement">1. Thread Confinement</h3>
+<p>If a variable/resource is accessed only by one thread, no synchronization is required. You may design your program such that certain variables are confined to one thread.</p>
+<p>In the following example, everything in the createCar() method is confined, and so the method is safe to use in a multi-threaded situation. However, the createCar(Engine e) method gets an Engine as a parameter, and as a result might not be thread safe – the e is not thread confined – you don't know anything about the engine, and who else can access it beside your thread.</p>
+<div class="hl"><pre><span></span><code>public class ThreadConfinedExample
+ {
+      //ThreadConfined
+      public Car createCar() {
+          Engine e = new FuelEngine();
+          List&lt;Door&gt; doors = new LinkedList&lt;Door&gt;();
+          doors.add(new FrontDoor());
+          doors.add(new FrontDoor());
+          doors.add(new BackDoor());
+          doors.add(new BackDoor());
+          Radio r = new AMFMRadio();
+
+          Car c = new Car(e, doors, r);
+
+          return c;
+      }
+
+      //NotThreadConfined
+      // e is not confined to this method - it is visible from the outside
+      public Car createCar(Engine e) {
+          List&lt;Door&gt; doors = new LinkedList&lt;Door&gt;();
+          doors.add(new FrontDoor());
+          doors.add(new FrontDoor());
+          doors.add(new BackDoor());
+          doors.add(new BackDoor());
+          Radio r = new AMFMRadio();
+
+          Car c = new Car(e, doors, r);
+
+          return c;
+      }
+ }
+</code></pre></div>
+
+<h3 id="ps06--2-immutability">2. Immutability</h3>
+<p>An immutable object's state cannot be changed after construction. Thus, it can be safely used as a read-only object by multiple threads. As an example, the String and Integer classes in Java are immutable.</p>
+<p>For an object to be immutable, it is recommended that all of its fields will be final, the types of the object field are recommended to be either primitive types or references to immutable objects. The object is immutable only after it has been safely published (reference to this hasn't escaped during construction and no thread have accessed the object before the construction completed).</p>
+<p>Definition: The final keyword (similar to const in C/C++) - final fields can't be modified, but objects they refer to (internal objects) can be modified if they are mutable. It is good practice to make all fields final unless they need to be mutable.</p>
+<p>It is not always possible to make all your fields immutable (for example, you want to hold a list of things, but your collection class isn't immutable). In such cases, you can still get the immutability effect if you follow the following rules:</p>
+<p>A class will be immutable if all of the following are true:</p>
+<h3 id="ps06--all-of-its-fields-are-final">All of its fields are final</h3>
+<h3 id="ps06--the-class-is-declared-final">The class is declared final</h3>
+<p>The this reference is not allowed to escape during construction (the object instance is not accessible until its construction is complete)</p>
+<p>Any fields that contain references to mutable objects, such as arrays, collections, or mutable classes like Date:</p>
+<h3 id="ps06--are-private">Are private</h3>
+<h3 id="ps06--are-never-returned-or-otherwise-exposed-to-callers">Are never returned or otherwise exposed to callers</h3>
+<p>Are the only reference to the objects that they reference</p>
+<p>Do not change the state of the referenced objects after construction</p>
+<h3 id="ps06--example">Example:</h3>
+<div class="hl"><pre><span></span><code>/**
+  * The constructed class is immutable even-though it consists of mutable objects.
+  * The class is immutable due to its design, not just by using the final keyword.
+  * class ThreeStooges is declared to be final, which means that it cannot have subclasses.
+  */
+ public final class ThreeStooges {
+     private final Set&lt;String&gt; stooges = new HashSet&lt;String&gt;();
+    /*it won't change after construction, meaning
+      it won't be assigned with another reference,
+      but still the object stooges is mutable: its internal values may change */
+
+     public ThreeStooges() {
+         stooges.add("Moe");
+         stooges.add("Larry");
+         stooges.add("Curly");
+     }
+
+     public boolean isStooge(String name) {
+         return stooges.contains(name);
+     }
+ }
+</code></pre></div>
+
+<h3 id="ps06--java-tip-unmodifiable">Java tip: unmodifiable</h3>
+<h3 id="ps06--javautilcollectionsunmodifiablemapmap">java.util.Collections.unmodifiableMap(Map)</h3>
+<p>Returns an unmodifiable view of the specified map. This is important to understand that the returned object is only a view of the original map - changing the original map will change the view and therefore the resulting object can only be considered immutable if no other class has reference to the original map.</p>
+<h3 id="ps06--callback-functions">Callback Functions</h3>
+<p>A callback function is a function that is passed to another function as a parameter, and can be activated there. For example, a function F2 can receive a function F1 as a parameter. F2 can activate F1 from inside its scope.</p>
+<p>In Java, we can simulate this behavior by using interfaces.</p>
+<p>Consider the following example: (ignore the comments for now)</p>
+<div class="hl"><pre><span></span><code>public interface TimePassedEvent
+{
+    public void callBack();
+}
+
+public class TimeNotifier implements Runnable
+{
+    private List&lt;TimePassedEvent&gt; subscribers;
+
+    public TimeNotifier ()
+    {
+        subscribers = new LinkedList&lt;TimePassedEvent&gt;();
+    }
+
+    public void subscribeToNotifier(TimePassedEvent ie) {
+        subscribers.add(ie);
+    }
+
+    @Override
+    public void run() {
+            try {
+               Thread.sleep(3000);
+            } catch (InterruptedException e1) {}
+
+        for (TimePassedEvent e : subscribers) {
+                e.callBack();
+        }
+    }
+}
+
+public class Worker {
+
+    private int id;
+
+    public Worker(int id) {
+        this.id = id;
+    }
+
+    public void subscribeToNotifier(TimeNotifier notifier) {
+
+    long threadID = Thread.currentThread().getId();
+
+        notifier.subscribeToNotifier(() -&gt;
+            {
+                System.out.println("{Worker "+ id +" was notified that three seconds passed. " +
+                        "This callback function was defined in Thread: "+threadID +
+                        " and activated on Thread: "+Thread.currentThread().getId() +"}");
+            });
+    }
+
+}
+
+public class Simulator {
+
+    public static void main(String[] args) {
+
+        TimeNotifier notifier = new TimeNotifier();
+
+        for (int i=0;i&lt;3;i++) {
+            Worker w = new Worker(i);
+            w.subscribeToNotifier(notifier);
+        }
+
+        Thread t = new Thread(notifier);
+        t.start();
+    }
+}
+</code></pre></div>
+
+<p>The output will be:</p>
+<p>{Worker 0 was notified that three seconds passed.</p>
+<h3 id="ps06--this-callback-function-was-defined-in-thread-1">This callback function was defined in Thread: 1</h3>
+<p>and activated on Thread: 15}</p>
+<p>{Worker 1 was notified that three seconds passed.</p>
+<h3 id="ps06--this-callback-function-was-defined-in-thread-1-1">This callback function was defined in Thread: 1</h3>
+<p>and activated on Thread: 15}</p>
+<p>{Worker 2 was notified that three seconds passed.</p>
+<h3 id="ps06--this-callback-function-was-defined-in-thread-1-2">This callback function was defined in Thread: 1</h3>
+<p>and activated on Thread: 15}</p>
+<p>Anonymous classes (and lambdas) can capture variables with some restrictions:</p>
+<p>An anonymous class has access to the members of its enclosing class.</p>
+<p>An anonymous class cannot access local variables in its enclosing scope that are not declared as final, or effectively final.</p>
+<p>A declaration of a variable in an anonymous class shadows any other declarations in the enclosing scope that have the same name. In lambdas, this is only true for the enclosing class.</p>
+<p>An effectively final variable is a variable whose value is never changed after it is initialized. The reason why anonymous classes and lambdas can only access final and effectively final variables in the enclosing scope is because when you create an instance of an anonymous class, any variables which are used within that class have their values copied in via the autogenerated constructor. This way the compiler doesn't have to create extra types to manage these local variables.</p>
+<h3 id="ps06--the-singleton">The Singleton</h3>
+<p>In some cases, you'll want to have exactly one instance of a class in your program. For example: window managers, user-made loggers, and filesystems. Typically, those types of objects (which are known as singletons) are accessed throughout a software system, and therefore require a global point of access.</p>
+<p>The Singleton design pattern addresses these concerns. With the Singleton design pattern you can ensure that only one instance of a class is created and that a global point of access to the object is provided.</p>
+<p>The classic Singleton (naive implementation):</p>
+<div class="hl"><pre><span></span><code>public class ClassicSingleton {
+
+       private static ClassicSingleton instance = null;
+
+       private ClassicSingleton() {
+          // initialization code..
+       }
+
+       public static ClassicSingleton getInstance() {
+          if(instance == null) {
+             instance = new ClassicSingleton();
+          }
+          return instance;
+       }
+}
+</code></pre></div>
+
+<p>In a single threaded application, this Singleton implementation works. Let's assume that we are running a multi-threaded application. Let's have a look at the following lines:</p>
+<div class="hl"><pre><span></span><code>if(instance == null) {
+     instance = new ClassicSingleton();
+}
+</code></pre></div>
+
+<p>If a thread is preempted at Line 2 before the assignment is made, the instance member variable will still be null, and another thread can subsequently enter the if block. In that case, two distinct singleton instances will be created.</p>
+<p>In the next practical session, we'll explain how to solve this problem.</p>
+<h3 id="ps06--summary">Summary:</h3>
+<p>The most useful policies for using and sharing objects in a concurrent program are:</p>
+<p>Thread-confined A thread-confined object is owned exclusively by and confined to one thread, and can be modified only by the thread that owns it.</p>
+<p>Shared read-only A shared read-only object can be accessed concurrently by multiple threads without additional synchronization, but cannot be modified by any thread. Shared read-only objects are immutable.</p>
+<p>Shared thread-safe. A thread-safe object performs synchronization internally, so multiple threads can freely access it through its public interface without further synchronization.</p>
+<h3 id="ps06--references">References:</h3>
+<p>B. Goetz “ Java Concurrency in Practice”, Section 3 and 6, 7, 8.</p>
+<h3 id="ps06--book-excerpt-on-line-executing-tasks-in-threads">Book Excerpt On-line: Executing tasks in threads</h3>
+<h3 id="ps06--new-publishescape">new : Publish/Escape</h3>
+<h3 id="ps06--new-immutability">new : Immutability</h3>
+<h3 id="ps06--anonymous-classes">Anonymous Classes</h3>
+<p>Singleton</p>

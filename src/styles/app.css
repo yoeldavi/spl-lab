@@ -159,3 +159,68 @@ code.ic{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.84em;back
 .pdfmodal-back{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
 .pdfmodal{width:min(980px,100%);max-height:100%;background:var(--card);border-radius:16px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column}
 .pdfmodal .pdfhead{gap:.5rem}
+
+/* ---------- synced study pane: slides (page images) + Meni's notes ---------- */
+.studypane{position:sticky;top:150px;align-self:start;height:calc(100vh - 166px);display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);background:var(--card);overflow:hidden;box-shadow:var(--shadow-sm,0 1px 3px rgba(0,0,0,.06))}
+.sp-head{flex:none;flex-wrap:wrap;gap:.4rem}
+.seg3{display:inline-flex;background:var(--sunken);border-radius:999px;padding:3px;gap:2px}
+.seg3 button{border:0;background:transparent;font:inherit;font-size:.82rem;font-weight:600;color:var(--muted);padding:.3rem .75rem;border-radius:999px;cursor:pointer}
+.seg3 button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.sp-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.sp-body.both .sp-pane{flex:1 1 50%}
+.sp-body.both .sp-pane+.sp-pane{border-top:1px solid var(--line)}
+.sp-pane{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.sp-label{flex:none;display:flex;align-items:center;gap:.35rem;font-size:.75rem;font-weight:600;color:var(--muted);padding:.32rem .7rem;background:var(--card);border-bottom:1px solid var(--line)}
+.sp-where{margin-inline-start:auto;font-family:'JetBrains Mono',monospace;font-weight:500;color:var(--accent);font-size:.72rem}
+.pv-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:var(--sunken);padding:8px;display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.pv-page{flex:none;position:relative;width:100%;background:#fff;border-radius:4px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.15);outline:3px solid transparent;outline-offset:-3px;transition:outline-color .3s}
+.pv-page img{display:block;width:100%;height:100%;object-fit:contain}
+.pv-page.on{outline-color:var(--accent)}
+.sp-resync{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:3;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-size:.8rem;font-weight:600;padding:.4rem .85rem;display:inline-flex;align-items:center;gap:.35rem;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+.sp-close{display:none}
+@media (max-width:1099px){
+  .studypane{position:fixed;inset:auto 0 0 0;top:auto;height:62vh;z-index:60;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+  .sp-close{display:inline-flex}
+  .split-on .splitgrid{padding-bottom:62vh}
+}
+
+/* Meni's notes (English, LTR) */
+.meni-scroll{background:var(--card);padding:0;gap:0;display:block}
+.meni{padding:.2rem 1.1rem 1.4rem;font-family:'Rubik',system-ui,sans-serif;font-size:.93rem;line-height:1.7;color:var(--ink);text-align:left}
+.meni+.meni{border-top:6px solid var(--sunken)}
+.meni-doc-head{position:sticky;top:0;z-index:2;margin:0 -1.1rem .4rem;padding:.45rem 1.1rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:var(--card);border-bottom:1px solid var(--line);font-size:.75rem;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--accent)}
+.meni-doc-head a{color:var(--muted)}
+.meni h1,.meni h2,.meni h3,.meni h4{line-height:1.3;margin:1.3em 0 .5em;scroll-margin-top:44px;border-inline-start:3px solid transparent;padding-inline-start:.5rem;margin-inline-start:-.6rem;transition:border-color .3s,background .3s;border-radius:2px}
+.meni h1{font-size:1.35rem}.meni h2{font-size:1.15rem}.meni h3{font-size:1.02rem}.meni h4{font-size:.95rem}
+.meni h1 strong,.meni h2 strong,.meni h3 strong,.meni h4 strong{font-weight:inherit}
+.meni .mn-on{border-inline-start-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.meni p{margin:.6em 0}
+.meni ul,.meni ol{padding-inline-start:1.4em;margin:.5em 0}
+.meni li{margin:.2em 0}
+.meni a{color:var(--accent)}
+.meni img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff;margin:.5rem 0}
+.meni code{font-family:'JetBrains Mono',monospace;font-size:.84em;background:var(--sunken);padding:.08em .35em;border-radius:5px}
+.meni pre{direction:ltr;overflow-x:auto;background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:.7rem .85rem;font-size:.8rem;line-height:1.55;margin:.7em 0}
+.meni pre code{background:none;padding:0;font-size:inherit}
+.meni .hl{margin:.7em 0}
+.meni table{border-collapse:collapse;margin:.7em 0;font-size:.85rem;display:block;overflow-x:auto}
+.meni th,.meni td{border:1px solid var(--line);padding:.35rem .55rem;text-align:left}
+.meni th{background:var(--sunken)}
+.meni blockquote{margin:.7em 0;padding:.3em .9em;border-inline-start:3px solid var(--line);color:var(--muted)}
+.meni .footnote{font-size:.8rem;color:var(--muted)}
+.meni hr{border:0;border-top:1px solid var(--line);margin:1.2em 0}
+
+.ps-reader{padding:0;overflow:hidden}
+.ps-reader .pv-scroll{max-height:none;overflow:visible}
+.ps-reader .meni{padding:.4rem 1.4rem 2rem;font-size:.97rem}
+.ps-reader .meni-doc-head{top:0;margin:0 -1.4rem .4rem;padding:.6rem 1.4rem}
+
+/* exam archive */
+.rail-arch{margin-top:.6rem}
+.arch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.arch-card{padding:1rem 1.1rem}
+.arch-year{font-weight:800;font-size:1.15rem;margin-bottom:.5rem}
+.arch-row{display:flex;align-items:center;gap:.4rem;padding:.35rem 0;border-top:1px dashed var(--line)}
+.arch-lbl{flex:1;font-weight:600;font-size:.92rem}
+@media (min-width:1100px){.app:has(.split-on){padding-bottom:16px}}
+.arch-row a,.sp-head a{text-decoration:none}

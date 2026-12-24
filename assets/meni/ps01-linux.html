@@ -1,0 +1,128 @@
+<h1 id="ps01-linux--practical-session-1-to-do-at-home">Practical session 1 - To do at home</h1>
+<h3 id="ps01-linux--take-home-message">Take home message</h3>
+<p>You MUST get familiar with your Linux account and handle your environment properly . Failing to do so, will cause you big headache when things go wrong due to wrong use of storage space. Your assignments might disappear and you might find yourself wasting a lot of time with system problems.</p>
+<p>In the other hand, learning the system now, will benefit in the future (until you graduate). You may discover that the automatic backup system is easy, saving time and many more….</p>
+<h3 id="ps01-linux--very-important-create-your-linux-account">Very important: Create your Linux account</h3>
+<p>All 2nd year cs students can open an account in the department's computer system. You will use this account in many courses until you will graduate. With your new account you will be able to use the computer science's labs such as in building 34.</p>
+<p>Your first task is to open this account.</p>
+<p>Go to https://oldweb.cs.bgu.ac.il/help/passwd.html In the following window enter your credentials - BGU username and password. acc2.png</p>
+<p>You'll need to read the agreement, sign at the bottom, and choose your CS password acc4.png</p>
+<p>If everything went ok, you should be getting this screen:</p>
+<p>acc6.png</p>
+<p>Your password is valid for both Linux and Windows. (One password for both OS)</p>
+<p>Each computer in the department holds 2 Run Time Environments (RTE) - Linux and Windows. You can choose which RTE to activate when the computer is rebooting.</p>
+<p>This is also a good time to get familiar with the system team in room 007 building 37. They are the guys that will help you when you have a crisis in your account.</p>
+<h3 id="ps01-linux--need-help">Need help?</h3>
+<p>Having problems with your account? the cs-computers is not working? Send a mail to help@cs.bgu.ac.il</p>
+<p>If the problem is in a particular department computer please state the computer name and its mac address (see http://frodo.cs.bgu.ac.il/wiki/Support_Request?highlight=mac+address</p>
+<p>We suggest that when ever you encounter a problem in the labs/accounts/computers etc. let the lab know in order to make life easier and the departments facilities in idle shape.</p>
+<h3 id="ps01-linux--prologue-introduction-to-linux">Prologue - Introduction to Linux</h3>
+<p>We assume this is your first encounter with Linux and your CS-account.</p>
+<h3 id="ps01-linux--enter-your-cs-account-terminal">Enter your CS-account terminal</h3>
+<p>Step-by-step (START) Choose which of the following method applies to you:</p>
+<h3 id="ps01-linux--case-sensitive">Case sensitive</h3>
+<p>Linux exhibits case sensitivity; that is, words can differ in meaning based on differing use of uppercase and lowercase letters. Words with capital letters do not always have the same meaning when written with lowercase letters. For example, the files blabla and BlaBla are different. This could cause you problems when you are moving windows code to Linux.</p>
+<h3 id="ps01-linux--from-linux-in-the-lab">From Linux in the lab</h3>
+<h3 id="ps01-linux--in-the-current-version">In the current version:</h3>
+<h3 id="ps01-linux--click-the-k-menu-button-parallel-to-windows-start">Click the K-menu button (parallel to Window's Start)</h3>
+<h3 id="ps01-linux--application">Application</h3>
+<h3 id="ps01-linux--system">System</h3>
+<h3 id="ps01-linux--konsole-or-terminal">Konsole or Terminal</h3>
+<p>You are now logged in to the terminal of the local computer.</p>
+<h3 id="ps01-linux--from-home">From home</h3>
+<p>In order to connect remotely to the lab computers, you'll need to setup VPN. Follow the instructions here: VPN Setup</p>
+<p>Once you've setup VPN, check this page for the list of available lab computers: Computers</p>
+<h3 id="ps01-linux--from-your-home-linux">From your Home Linux</h3>
+<h3 id="ps01-linux--enter-the-command-ssh-x-csbguacil">Enter the command: ssh -X <username>@<computer-name>.cs.bgu.ac.il</h3>
+<p>For example, ssh -X spl211@cs314row1-1.cs.bgu.ac.il.</p>
+<h3 id="ps01-linux--you-might-see-the-following-messagelabs3png">You might see the following message:labs3.png</h3>
+<p>type yes and enter.</p>
+<h3 id="ps01-linux--from-your-home-windows">From your Home Windows</h3>
+<p>Download putty for connecting to any computer in the lab. For putty documentation see instructions.</p>
+<p>When using putty go to "Connection" -&gt; "SSH" -&gt; "X11" and enable X11 forwarding. putty2.png</p>
+<p>Then go back to "Session", enter the hostname you wish to connect, and click "Open" putty1.png</p>
+<h3 id="ps01-linux--verify-your-terminal">Verify your Terminal</h3>
+<p>You should now have an open terminal in front of you.</p>
+<h3 id="ps01-linux--check-your-present-working-directory-type">Check your present-working-directory, type:</h3>
+<h3 id="ps01-linux--pwd">pwd</h3>
+<h3 id="ps01-linux--you-should-see-usersstudsbsc2021your-name">You should see: /users/studs/bsc/2021/your-name</h3>
+<p>Obviously, the line is different per student.</p>
+<h3 id="ps01-linux--step-by-step-end">Step-by-step (END)</h3>
+<h3 id="ps01-linux--basic-concepts-directories">Basic Concepts: directories</h3>
+<h3 id="ps01-linux--what-is-the-meaning-of-usersstudsbsc2021your-name">What is the meaning of /users/studs/bsc/2021/your-name?</h3>
+<p>This is a directory. The first / is the root directory of the system. Under it there is the "users" directory, under that "studs" and so on.</p>
+<p>This directory is called yourhome-directory. It is backed-up regularly. This directory can, therefore, be used for important files that you want to be saved.</p>
+<p>To see how much space you have allocated to you and how much you are currently using, use the commands: quota or du</p>
+<p>It is recommended to save all your work (e.g. your text, source code, assignments, homework, poems and stories you might have) in your home directory because it is automatically and frequently backup bu the system.</p>
+<p>More info on your Unix account can be found here.</p>
+<p>Student's question: let me see if I understand you correctly. It is recommended to save all file assignment files at my home directory.</p>
+<p>Answer: Well, not exactly. The best thing you can do is to work with a source control. This is the right way to develop software, especially where a team of people may change the same files. See Revision control. In our department we have http://frodo.cs.bgu.ac.il/wiki/SVN server, it's free and it is very easy to use. We encourage you to use source control.</p>
+<p>It is better to adapt good habits as earlier as you can!</p>
+<h3 id="ps01-linux--basic-commands">Basic Commands</h3>
+<h3 id="ps01-linux--step-by-step-start">Step-by-step (START)</h3>
+<h3 id="ps01-linux--ls">ls</h3>
+<h3 id="ps01-linux--type-ls">Type: ls</h3>
+<p>You will see the list of files in your present working directory. Now, typels -lha . Can you see the different?</p>
+<h3 id="ps01-linux--pwd-1">pwd</h3>
+<h3 id="ps01-linux--type-pwd">Type: pwd</h3>
+<p>You will see your present working directory.</p>
+<h3 id="ps01-linux--cd">cd</h3>
+<h3 id="ps01-linux--type-cd-stud">Type: cd stud</h3>
+<h3 id="ps01-linux--type-cd-your-name">Type: cd your-name</h3>
+<p>pwd (to verify this).</p>
+<h3 id="ps01-linux--type-cd">Type: cd ~</h3>
+<p>This brought you back to your home-directory.</p>
+<h3 id="ps01-linux--type-du-h">Type: du -h ~</h3>
+<p>Type: du -s ~/ to check how much storage you are currently using in your home directory.</p>
+<h3 id="ps01-linux--man">man</h3>
+<h3 id="ps01-linux--type-man-ls">Type: man ls</h3>
+<p>You will see the manual (help page) for the ls command. Use this command to learn about the rest of the commands. To quit press "q".</p>
+<p>Step-by-step (END)</p>
+<h3 id="ps01-linux--cp">cp</h3>
+<h3 id="ps01-linux--rm">rm</h3>
+<h3 id="ps01-linux--cat">cat</h3>
+<h3 id="ps01-linux--mkdir">mkdir</h3>
+<h3 id="ps01-linux--du">du</h3>
+<p>Tab will auto-complete your command (if only one option exist) or show all options available.</p>
+<p>Use the up-arrow to repeat to the previous command</p>
+<h3 id="ps01-linux--ftp">FTP</h3>
+<p>You can access your home directory files using FTP. To do so, download WinSCP, a free open source ftp utility that you can use to FTP into your account. This way you can easily copy files from and to your account from your local PC.</p>
+<p>To connect to your account, enter the hostname you wish to connect, and your linux username and password, just like in the putty case. winscp.png</p>
+<h3 id="ps01-linux--personal-webpage-setup-optional">Personal WebPage Setup - Optional</h3>
+<p>You can create a personal home page inside our department as : http://www.cs.bgu.ac.il/~YOUR_USER_NAME</p>
+<p>To create your home page you need to:</p>
+<h3 id="ps01-linux--create-directory-html-in-linux-type-mkdir-html">Create directory ".html" : In Linux type mkdir .html</h3>
+<p>Inside .html create index.html or index.php file which will be your leading home page :</p>
+<h3 id="ps01-linux--enter-the-directory-cd-html">enter the directory: cd .html</h3>
+<h3 id="ps01-linux--creating-index-file-touch-indexhtml">creating index file: touch index.html</h3>
+<p>Make sure your home dir &amp; .html has at least 711 permission (so that the web server will be able to read files under ~/.html):</p>
+<h3 id="ps01-linux--to-change-permission-to-home-dir-chmod-711-yourusername">to change permission to home dir: chmod 711 ~YOURUSERNAME</h3>
+<h3 id="ps01-linux--change-permission-to-html-chmod-711-html">change permission to .html: chmod 711 ~/.html/</h3>
+<p>The files under .html should be world readable (permission 755) : chmod -R 755 ~/.html/*</p>
+<h3 id="ps01-linux--protection">Protection</h3>
+<p>For protection from other users that can access to your html directories, you can creat two files:</p>
+<p>.htpasswd in some directory (in home directory for example)</p>
+<p>.htaccess in directory that you want to protect.</p>
+<p>File .htpasswd may be created by standard Unix utility htpasswd.</p>
+<p>Just type htpasswd -c .htpasswd username and after enter a password for.</p>
+<p>File .htaccess may contains next lines:</p>
+<p>AuthName "My Secure Directory"</p>
+<p>AuthType Basic</p>
+<p>AuthUserFile /absolute/directory/path/to/.htpasswd</p>
+<p>AuthGroupFile /dev/null</p>
+<p>&lt;Files</p>
+<p>~ "^.ht(access|passwd)"&gt;</p>
+<p>Order allow,deny</p>
+<p>Deny from all</p>
+<p></Files></p>
+<p><Limit GET POST></p>
+<p>require valid-user</p>
+<p></Limit></p>
+<p>Pay attention that .htaccess has right absolute path to your</p>
+<p>.htpasswd</p>
+<p>.</p>
+<p>Your personal home page must be noncommercial and must not contain any illegal or offensive data!</p>
+<h3 id="ps01-linux--virtual-machine">Virtual Machine</h3>
+<p>The frontal checks will be done with a virtual machine, containing an ubuntu 18.04 image, you are required to verify that your assignment works in this virtual machine.</p>
+<p>In order to run the VM, download the image from here, install the relevant virtual box distribution (e.g. Linux, Mac, Windows. Use 6.1.4) from here.</p>
+<p>After installing, run VirtualBox, and import the virtual machine image. The image contains all the relevant tools for coding and compiling, if you need to install additional software you are allowed to install it.</p>

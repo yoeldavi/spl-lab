@@ -1,0 +1,481 @@
+<h1 id="ps10--practical-session-10-thread-per-client-server-and-c-threads">Practical Session 10 - Thread-Per-Client Server and C++ threads</h1>
+<ul>
+<li><a href="#practical-session-10---thread-per-client-server-and-c-threads">Practical Session 10 - Thread-Per-Client Server and C++ threads</a></li>
+<li><a href="#threads-in-c">Threads in C++</a><ul>
+<li><a href="#introduction">Introduction</a></li>
+<li><a href="#creating-a-task">Creating a Task</a></li>
+<li><a href="#basic-example">Basic Example</a></li>
+<li><a href="#basic-synchronization">Basic Synchronization</a></li>
+<li><a href="#self-reading">Self Reading</a></li>
+</ul>
+</li>
+<li><a href="#java-thread-per-client">Java Thread-Per-Client</a><ul>
+<li><a href="#general-diagram">General diagram</a></li>
+<li><a href="#supplier-interface">Supplier interface</a></li>
+<li><a href="#baseserver-class">BaseServer Class</a></li>
+<li><a href="#blockingconnectionhandler-class">BlockingConnectionHandler Class</a></li>
+<li><a href="#messagingprotocol-class">MessagingProtocol Class</a></li>
+<li><a href="#echo-protocol">Echo Protocol</a></li>
+<li><a href="#messageencoderdecoder-class">MessageEncoderDecoder Class</a></li>
+<li><a href="#echo-client">Echo Client</a></li>
+</ul>
+</li>
+<li><a href="#java-new-io-nio-classes">Java New-IO (nio) classes</a></li>
+<li><a href="#non-blocking-io">Non-blocking IO</a><ul>
+<li><a href="#java-nio-api">Java NIO API</a></li>
+<li><a href="#channels">Channels</a></li>
+<li><a href="#buffers">Buffers</a></li>
+<li><a href="#flipping">Flipping</a></li>
+<li><a href="#from-channel-to-buffer-and-back">From Channel to Buffer and back</a></li>
+</ul>
+</li>
+</ul>
+<h2 id="ps10--threads-in-c">Threads in C++</h2>
+<h3 id="ps10--introduction">Introduction</h3>
+<p>The C++ 11 standard library provides several classes that can be used to write multi-threaded programs in C++. The process of writing a multi-threaded program is similar to what you already know from Java (There are few minor differences).</p>
+<h3 id="ps10--creating-a-task">Creating a Task</h3>
+<p>You need to perform the following steps:</p>
+<ol>
+<li>
+<p>Create a Task class with a run function (or any other name you like). The function can receive arguments. Notice that if you override <code>operator()</code> (similar to <code>operator=</code> just for ()) then it will be called by default.</p>
+</li>
+<li>
+<p>On the second example, we give the function's address but since it belongs to a class it has a first hidden parameter (the "this" pointer).</p>
+</li>
+<li>
+<p>Create an instance of this class.</p>
+</li>
+<li>
+<p>Create a thread, and start the tasks using the constructor <code>std::thread t(&amp;MyClass::MyFunction, &amp;instance [, parameter1, parameter2 ...])</code>.</p>
+</li>
+<li>
+<p>You can use the method <code>join()</code> of <code>std::thread</code> to wait for single thread.</p>
+</li>
+</ol>
+<p>To complete linking of a code that uses C++ 11 threads you must link the threads library using <code>-pthread</code>.</p>
+<h3 id="ps10--basic-example">Basic Example</h3>
+<div class="hl"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;thread&gt;</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Task</span><span class="w"> </span><span class="p">{</span>
+<span class="k">private</span><span class="o">:</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">_id</span><span class="p">;</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="n">Task</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">number</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">_id</span><span class="p">(</span><span class="n">number</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="k">operator</span><span class="p">()(){</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">){</span>
+<span class="w">           </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">") Task "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">_id</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" is working"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">};</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(){</span>
+<span class="w">    </span><span class="n">Task</span><span class="w"> </span><span class="n">task1</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Task</span><span class="w"> </span><span class="n">task2</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kr">thread</span><span class="w"> </span><span class="n">th1</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">ref</span><span class="p">(</span><span class="n">task1</span><span class="p">));</span><span class="w"> </span><span class="c1">// we use std::ref to avoid creating a copy of the Task object</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kr">thread</span><span class="w"> </span><span class="n">th2</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">ref</span><span class="p">(</span><span class="n">task2</span><span class="p">));</span>
+<span class="w">    </span><span class="n">th1</span><span class="p">.</span><span class="n">join</span><span class="p">();</span>
+<span class="w">    </span><span class="n">th2</span><span class="p">.</span><span class="n">join</span><span class="p">();</span>
+
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="ps10--basic-synchronization">Basic Synchronization</h3>
+<p>Basic synchronization is performed using the mutex object <code>std::mutex</code>. If several threads share a resource, they should also share a lock. \
+When a thread needs to access the shared resources, it should acquire the lock first by creating a <code>std::lock_guard&lt;std::mutex&gt;</code> instance (it is not recommended to use mutex directly). \
+The constructor acquire the lock on the mutex for the current scope. Upon exiting the scope, the lock is released automatically. This methodology is called [RAII (Resource Acquisition Is Initialization)] (https://en.cppreference.com/w/cpp/language/raii) and it is a common technique we saw also in smart pointers. \</p>
+<p>As in Java, only one thread is allowed to acquire the lock in any point in time. Other threads trying to acquire the lock when it is already acquired by some thread, will wait until it is released.</p>
+<p>The next example corrects the synchronization problem from the previous example. (The shared resource is the output stream.)</p>
+<div class="hl"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mutex&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;thread&gt;</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Task</span><span class="p">{</span>
+<span class="k">private</span><span class="o">:</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">_id</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">_mutex</span><span class="p">;</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="n">Task</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&amp;</span><span class="w"> </span><span class="n">mutex</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">_id</span><span class="p">(</span><span class="n">id</span><span class="p">),</span><span class="w"> </span><span class="n">_mutex</span><span class="p">(</span><span class="n">mutex</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">run</span><span class="p">(){</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">){</span>
+<span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">lock_guard</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lock</span><span class="p">(</span><span class="n">_mutex</span><span class="p">);</span><span class="w"> </span><span class="c1">// constructor locks the mutex while destructor (out of scope) unlocks it</span>
+<span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">") Task "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">_id</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" is working"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">};</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(){</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="w"> </span><span class="n">mutex</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Task</span><span class="w"> </span><span class="n">task1</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">mutex</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Task</span><span class="w"> </span><span class="n">task2</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">mutex</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kr">thread</span><span class="w"> </span><span class="n">th1</span><span class="p">(</span><span class="o">&amp;</span><span class="n">Task</span><span class="o">::</span><span class="n">run</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">task1</span><span class="p">);</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kr">thread</span><span class="w"> </span><span class="n">th2</span><span class="p">(</span><span class="o">&amp;</span><span class="n">Task</span><span class="o">::</span><span class="n">run</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">task2</span><span class="p">);</span>
+<span class="w">    </span><span class="n">th1</span><span class="p">.</span><span class="n">join</span><span class="p">();</span>
+<span class="w">    </span><span class="n">th2</span><span class="p">.</span><span class="n">join</span><span class="p">();</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="ps10--self-reading">Self Reading</h3>
+<p>This was a short introduction to C++ threads. You should read more about it in order to write proper client in C++. \
+We recommend the following tutorials:</p>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://thispointer.com/c-11-multithreading-part-1-three-different-ways-to-create-threads/">C++11 Multithreading Tutorial</a></li>
+</ul>
+<h2 id="ps10--java-thread-per-client">Java Thread-Per-Client</h2>
+<p>In the previous PS, we reviewed basic Java networking. As you recall reading/writing to network sockets, as well as awaiting new connections on the server side - block thread execution. \
+A simple solution to this problem is allocating a thread for each client the server must serve. While the drawback of this method have been discussed in class it's main advantage is that <strong>socket operation can now block threads without interrupting server operation</strong>.</p>
+<h3 id="ps10--general-diagram">General diagram</h3>
+<p>Here is a general diagram describing the server-side code structure:
+<img loading="lazy" alt="" src="assets/meni/img/tpcDiagram.jpeg" /></p>
+<p>We will see the code for these components below. We emphasize that all these components and code reside in the server-side!</p>
+<h3 id="ps10--supplier-interface">Supplier interface</h3>
+<p>The <code>Supplier&lt;T&gt;</code> interface represents "a supplier of results". It provides a single function <code>get()</code> function which returns a T object. The Supplier interface is designed by Java, and can be found here.</p>
+<h3 id="ps10--baseserver-class">BaseServer Class</h3>
+<p>The <code>BaseServer</code> abstract class contains the framework for a Thread-Per-Client server. \
+It's <code>serve()</code> function constantly attempts to accept new connections. \
+Each socket produced by a new connection is handed over to a <code>BlockingConnectionHandler</code> along with a <code>MessagingProtocol</code> and a <code>MessageEncoderDecoder</code>. The newly created <code>BlockingConnectionHandler</code> is executed in it's own thread. \
+Note the <code>close()</code> function required by the Closeable interface - its implementation allows the BaseServer class to be auto-closed in a try-with-resource statement.</p>
+<div class="hl"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">abstract</span><span class="w"> </span><span class="kd">class</span> <span class="nc">BaseServer</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">port</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">Supplier</span><span class="o">&lt;</span><span class="n">MessagingProtocol</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">protocolFactory</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">Supplier</span><span class="o">&lt;</span><span class="n">MessageEncoderDecoder</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">encdecFactory</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">BaseServer</span><span class="p">(</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">port</span><span class="p">,</span>
+<span class="w">            </span><span class="n">Supplier</span><span class="o">&lt;</span><span class="n">MessagingProtocol</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">protocolFactory</span><span class="p">,</span>
+<span class="w">            </span><span class="n">Supplier</span><span class="o">&lt;</span><span class="n">MessageEncoderDecoder</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">encdecFactory</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">port</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">protocolFactory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">protocolFactory</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">encdecFactory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">encdecFactory</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">serve</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">ServerSocket</span><span class="w"> </span><span class="n">serverSock</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ServerSocket</span><span class="p">(</span><span class="n">port</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">Thread</span><span class="p">.</span><span class="na">currentThread</span><span class="p">().</span><span class="na">isInterrupted</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">                </span><span class="n">Socket</span><span class="w"> </span><span class="n">clientSock</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">serverSock</span><span class="p">.</span><span class="na">accept</span><span class="p">();</span>
+
+<span class="w">                </span><span class="n">BlockingConnectionHandler</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">BlockingConnectionHandler</span><span class="o">&lt;&gt;</span><span class="p">(</span>
+<span class="w">                        </span><span class="n">clientSock</span><span class="p">,</span>
+<span class="w">                        </span><span class="n">encdecFactory</span><span class="p">.</span><span class="na">get</span><span class="p">(),</span>
+<span class="w">                        </span><span class="n">protocolFactory</span><span class="p">.</span><span class="na">get</span><span class="p">());</span>
+
+<span class="w">                </span><span class="n">execute</span><span class="p">(</span><span class="n">handler</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">IOException</span><span class="w"> </span><span class="n">ex</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"server closed!!!"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">protected</span><span class="w"> </span><span class="kd">abstract</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">execute</span><span class="p">(</span><span class="n">BlockingConnectionHandler</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w">  </span><span class="n">handler</span><span class="p">);</span>
+
+
+<span class="w">  </span><span class="c1">//For thread per client implementation:</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">BaseServer</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">threadPerClient</span><span class="p">(</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">port</span><span class="p">,</span>
+<span class="w">            </span><span class="n">Supplier</span><span class="o">&lt;</span><span class="n">MessagingProtocol</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">protocolFactory</span><span class="p">,</span>
+<span class="w">            </span><span class="n">Supplier</span><span class="o">&lt;</span><span class="n">MessageEncoderDecoder</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">encoderDecoderFactory</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">BaseServer</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="p">(</span><span class="n">port</span><span class="p">,</span><span class="w"> </span><span class="n">protocolFactory</span><span class="p">,</span><span class="w"> </span><span class="n">encoderDecoderFactory</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nd">@Override</span>
+<span class="w">            </span><span class="kd">protected</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">execute</span><span class="p">(</span><span class="n">BlockingConnectionHandler</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">handler</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">new</span><span class="w"> </span><span class="n">Thread</span><span class="p">(</span><span class="n">handler</span><span class="p">).</span><span class="na">start</span><span class="p">();</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">};</span>
+
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="ps10--blockingconnectionhandler-class">BlockingConnectionHandler Class</h3>
+<p>The <code>BlockingConnectionHandler</code> is a runnable whose task is to handle a single connection. \
+In order to receive and respond to messages, it uses a <code>MessageEncoderDecoder</code> and a <code>MessagingProtocol</code>. The first separates incoming bytes into complete messages while the second processes complete messages and produces responses. Responses are then encoded via the <code>MessageEncoderDecoder</code> before writing them to the socket.</p>
+<p>After the <code>BlockingConnectionHandler</code> code we'll present an example of a <code>MessageEncoderDecoder</code> and a <code>MessagingProtocol</code> for the Echo protocol.</p>
+<div class="hl"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">BlockingConnectionHandler</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Runnable</span><span class="p">,</span><span class="w"> </span><span class="n">Closeable</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">MessagingProtocol</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">protocol</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">MessageEncoderDecoder</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">encdec</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">Socket</span><span class="w"> </span><span class="n">sock</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">BufferedInputStream</span><span class="w"> </span><span class="n">in</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">BufferedOutputStream</span><span class="w"> </span><span class="n">out</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">BlockingConnectionHandler</span><span class="p">(</span><span class="n">Socket</span><span class="w"> </span><span class="n">sock</span><span class="p">,</span><span class="w"> </span><span class="n">MessageEncoderDecoder</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">reader</span><span class="p">,</span><span class="w"> </span><span class="n">MessagingProtocol</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">protocol</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">sock</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sock</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">encdec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reader</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">protocol</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">protocol</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">run</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">Socket</span><span class="w"> </span><span class="n">sock</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="na">sock</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c1">//just for automatic closing</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">read</span><span class="p">;</span>
+
+<span class="w">            </span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">BufferedInputStream</span><span class="p">(</span><span class="n">sock</span><span class="p">.</span><span class="na">getInputStream</span><span class="p">());</span>
+<span class="w">            </span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">BufferedOutputStream</span><span class="p">(</span><span class="n">sock</span><span class="p">.</span><span class="na">getOutputStream</span><span class="p">());</span>
+
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">protocol</span><span class="p">.</span><span class="na">shouldTerminate</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">read</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">read</span><span class="p">())</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">T</span><span class="w"> </span><span class="n">nextMessage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">encdec</span><span class="p">.</span><span class="na">decodeNextByte</span><span class="p">((</span><span class="kt">byte</span><span class="p">)</span><span class="w"> </span><span class="n">read</span><span class="p">);</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">nextMessage</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">T</span><span class="w"> </span><span class="n">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">protocol</span><span class="p">.</span><span class="na">process</span><span class="p">(</span><span class="n">nextMessage</span><span class="p">);</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">response</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="n">out</span><span class="p">.</span><span class="na">write</span><span class="p">(</span><span class="n">encdec</span><span class="p">.</span><span class="na">encode</span><span class="p">(</span><span class="n">response</span><span class="p">));</span>
+<span class="w">                        </span><span class="n">out</span><span class="p">.</span><span class="na">flush</span><span class="p">();</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">IOException</span><span class="w"> </span><span class="n">ex</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">ex</span><span class="p">.</span><span class="na">printStackTrace</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">close</span><span class="p">()</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">IOException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">sock</span><span class="p">.</span><span class="na">close</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="ps10--messagingprotocol-class">MessagingProtocol Class</h3>
+<p>We define next the protocol interface as we saw in the previous practical session. \
+The MessagingProtocol interface operates in the following context: \
+A ConnectionHandler instance wraps together:</p>
+<ul>
+<li>
+<p>The socket connected to the client</p>
+</li>
+<li>
+<p>The MessageEncoderDecoder which splits incoming bytes from the socket into messages.</p>
+</li>
+</ul>
+<p>The next step is to pass the incoming messages from the client to the MessagingProtocol which will now execute the action requested by the client. \
+The task of the MessagingProtocol is to look at the message and decide what should be done. This decision may depend on the state of the connection (remember the example of the "authenticated" protocol). Once the action is performed, we will need to send an answer to the client. So we expect to get an answer back from the MessagingProtocol.</p>
+<p>We model this behavior in the following interface:</p>
+<div class="hl"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">MessagingProtocol</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="cm">/**</span>
+<span class="cm">     * process the given message</span>
+<span class="cm">     * @param msg the received message</span>
+<span class="cm">     * @return the response to send or null if no response is expected by the client</span>
+<span class="cm">     */</span>
+<span class="w">    </span><span class="n">T</span><span class="w"> </span><span class="nf">process</span><span class="p">(</span><span class="n">T</span><span class="w"> </span><span class="n">msg</span><span class="p">);</span>
+
+<span class="w">    </span><span class="cm">/**</span>
+<span class="cm">     * @return true if the connection should be terminated</span>
+<span class="cm">     */</span>
+<span class="w">    </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">shouldTerminate</span><span class="p">();</span>
+
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Note that we allow the protocol to use message any type of message (the type argument T). This means that the operation of Serialization and Deserialization (encode/decode complex parameters to/from Strings) will be performed by the <code>MessageEncoderDecoder</code> - which yield a good separation of concerns.</p>
+<h3 id="ps10--echo-protocol">Echo Protocol</h3>
+<p>This interface is now implemented in the form of an "echo protocol" - which will print received messages on the server side screen, then reply with the original message while repeating the last two chars a couple of times. That is, if a client send to the server the line "hello" it will be responded with the line "hello .. lo .. lo .."</p>
+<div class="hl"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">EchoProtocol</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">MessagingProtocol</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="n">shouldTerminate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">process</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">msg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">shouldTerminate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"bye"</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">msg</span><span class="p">);</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"["</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">LocalDateTime</span><span class="p">.</span><span class="na">now</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"]: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">msg</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">createEcho</span><span class="p">(</span><span class="n">msg</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">createEcho</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">message</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">echoPart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">message</span><span class="p">.</span><span class="na">substring</span><span class="p">(</span><span class="n">Math</span><span class="p">.</span><span class="na">max</span><span class="p">(</span><span class="n">message</span><span class="p">.</span><span class="na">length</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">message</span><span class="p">.</span><span class="na">length</span><span class="p">());</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">message</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" .. "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">echoPart</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" .. "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">echoPart</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" .."</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">shouldTerminate</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">shouldTerminate</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="ps10--messageencoderdecoder-class">MessageEncoderDecoder Class</h3>
+<p>The MessageEncoderDecoder interface is used to separate incoming bytes from the socket into messages. \</p>
+<div class="hl"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">MessageEncoderDecoder</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="cm">/**</span>
+<span class="cm">     * add the next byte to the decoding process</span>
+<span class="cm">     *</span>
+<span class="cm">     * @param nextByte the next byte to consider for the currently decoded</span>
+<span class="cm">     * message</span>
+<span class="cm">     * @return a message if this byte completes one or null if it doesnt.</span>
+<span class="cm">     */</span>
+<span class="w">    </span><span class="n">T</span><span class="w"> </span><span class="nf">decodeNextByte</span><span class="p">(</span><span class="kt">byte</span><span class="w"> </span><span class="n">nextByte</span><span class="p">);</span>
+
+<span class="w">    </span><span class="cm">/**</span>
+<span class="cm">     * encodes the given message to bytes array</span>
+<span class="cm">     *</span>
+<span class="cm">     * @param message the message to encode</span>
+<span class="cm">     * @return the encoded bytes</span>
+<span class="cm">     */</span>
+<span class="w">    </span><span class="kt">byte</span><span class="o">[]</span><span class="w"> </span><span class="nf">encode</span><span class="p">(</span><span class="n">T</span><span class="w"> </span><span class="n">message</span><span class="p">);</span>
+
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Let's see an example of a MessageEncoderDecoder for the Echo protocol. The MessageEncoderDecoder is responsible for converting between bytes and Strings and for separating incoming bytes into complete messages. \
+In our example, we will use the newline character as a separator. This means that the MessageEncoderDecoder will read bytes from the socket until it encounters a newline character. At this point, it will return the message that was read so far.</p>
+<div class="hl"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">LineMessageEncoderDecoder</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">MessageEncoderDecoder</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">byte</span><span class="o">[]</span><span class="w"> </span><span class="n">bytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">byte</span><span class="o">[</span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">10</span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="c1">//start with 1k</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">decodeNextByte</span><span class="p">(</span><span class="kt">byte</span><span class="w"> </span><span class="n">nextByte</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//notice that the top 128 ascii characters have the same representation as their utf-8 counterparts</span>
+<span class="w">        </span><span class="c1">//this allow us to do the following comparison</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">nextByte</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">popString</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="n">pushByte</span><span class="p">(</span><span class="n">nextByte</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span><span class="w"> </span><span class="c1">//not a line yet</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">byte</span><span class="o">[]</span><span class="w"> </span><span class="nf">encode</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">message</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">message</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"\n"</span><span class="p">).</span><span class="na">getBytes</span><span class="p">();</span><span class="w"> </span><span class="c1">//uses utf8 by default</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">pushByte</span><span class="p">(</span><span class="kt">byte</span><span class="w"> </span><span class="n">nextByte</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">len</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">bytes</span><span class="p">.</span><span class="na">length</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">bytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Arrays</span><span class="p">.</span><span class="na">copyOf</span><span class="p">(</span><span class="n">bytes</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="n">bytes</span><span class="o">[</span><span class="n">len</span><span class="o">++]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nextByte</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">popString</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//notice that we explicitly requesting that the string will be decoded from UTF-8</span>
+<span class="w">        </span><span class="c1">//this is not actually required as it is the default encoding in java.</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">String</span><span class="p">(</span><span class="n">bytes</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="n">StandardCharsets</span><span class="p">.</span><span class="na">UTF_8</span><span class="p">);</span>
+<span class="w">        </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">result</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="ps10--echo-client">Echo Client</h3>
+<p>Now that we have a full Thread-Per-Client framework, we can test it with a corresponding echo client.</p>
+<div class="hl"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">EchoClient</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">IOException</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">args</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">args</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">String</span><span class="o">[]</span><span class="p">{</span><span class="s">"localhost"</span><span class="p">,</span><span class="w"> </span><span class="s">"7777"</span><span class="p">,</span><span class="w"> </span><span class="s">"hello"</span><span class="p">};</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">args</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"you must supply two arguments: host, port, message"</span><span class="p">);</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="c1">//BufferedReader and BufferedWriter automatically using UTF-8 encoding</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">Socket</span><span class="w"> </span><span class="n">sock</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Socket</span><span class="p">(</span><span class="n">args</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">,</span><span class="w"> </span><span class="n">Integer</span><span class="p">.</span><span class="na">valueOf</span><span class="p">(</span><span class="n">args</span><span class="o">[</span><span class="mi">1</span><span class="o">]</span><span class="p">));</span>
+<span class="w">                </span><span class="n">BufferedReader</span><span class="w"> </span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">BufferedReader</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">InputStreamReader</span><span class="p">(</span><span class="n">sock</span><span class="p">.</span><span class="na">getInputStream</span><span class="p">()));</span>
+<span class="w">                </span><span class="n">BufferedWriter</span><span class="w"> </span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">BufferedWriter</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">OutputStreamWriter</span><span class="p">(</span><span class="n">sock</span><span class="p">.</span><span class="na">getOutputStream</span><span class="p">())))</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"sending message to server"</span><span class="p">);</span>
+<span class="w">            </span><span class="n">out</span><span class="p">.</span><span class="na">write</span><span class="p">(</span><span class="n">args</span><span class="o">[</span><span class="mi">2</span><span class="o">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"\n"</span><span class="p">);</span>
+<span class="w">            </span><span class="n">out</span><span class="p">.</span><span class="na">flush</span><span class="p">();</span>
+
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"awaiting response"</span><span class="p">);</span>
+<span class="w">            </span><span class="n">String</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">readLine</span><span class="p">();</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"message from server: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">line</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="ps10--java-new-io-nio-classes">Java New-IO (nio) classes</h2>
+<h2 id="ps10--non-blocking-io">Non-blocking IO</h2>
+<p>If we examine our client, once we reach the following code: <code>String line = in.readLine();</code> the program is blocked until the user press enter. \
+No data can be received through the network buffer. We want a non-blocking i/o handling so that the network buffer will keep working, even when we get to the above code. \
+Also, we would like to do so without using more than one thread. \</p>
+<p>An example for such program could be a chat application. The client is expected to keep receiving messages, even when the user is typing a new message.</p>
+<p>Another example could be a client that need to get updates from several servers: it should try reading from all of them without blocking.</p>
+<h3 id="ps10--java-nio-api">Java NIO API</h3>
+<p>Java's <code>java.nio package</code> is a new, efficient IO package. It also support Non-blocking IO. \
+We will see how to do non-blocking IO in the next practical session. In this session, we will concentrate on some of the concepts of the nio API, and will go over the EchoClient written using the nio API.</p>
+<p>The key players we need to know are Channels, Buffers, and Selector. This week we will learn about Channels and Buffers.</p>
+<h3 id="ps10--channels">Channels</h3>
+<p>A Channel is something you can read from and write to. Channels can be either blocking (by default) or non-blocking. We are interested in SocketChannel and ServerSocketChannel.</p>
+<p>These are like Socket and ServerSocket we already know, but their read(), write() and accept() methods can be non-blocking.</p>
+<p>The ServerSocketChannel's accept() method returns a SocketChannel.</p>
+<p>The other side of the connection can of course be either blocking or non-blocking (it doesn't matter).</p>
+<p>Setting up a non-blocking ServerSocketChannel listening on a specific port is done as follows:</p>
+<div class="hl"><pre><span></span><code><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9999</span><span class="p">;</span>
+<span class="w"> </span><span class="n">ServerSocketChannel</span><span class="w"> </span><span class="n">ssChannel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ServerSocketChannel</span><span class="p">.</span><span class="na">open</span><span class="p">();</span>
+<span class="w"> </span><span class="n">ssChannel</span><span class="p">.</span><span class="na">configureBlocking</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+<span class="w"> </span><span class="n">ssChannel</span><span class="p">.</span><span class="na">socket</span><span class="p">().</span><span class="na">bind</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">InetSocketAddress</span><span class="p">(</span><span class="n">port</span><span class="p">));</span>
+</code></pre></div>
+
+<p>Setting up a non-blocking SocketChannel and connecting to a server is done as follow:</p>
+<div class="hl"><pre><span></span><code><span class="w"> </span><span class="n">SocketChannel</span><span class="w"> </span><span class="n">sChannel</span><span class="o">=</span><span class="n">SocketChannel</span><span class="p">.</span><span class="na">open</span><span class="p">();</span>
+<span class="w"> </span><span class="n">sChannel</span><span class="p">.</span><span class="na">connect</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">InetSocketAddress</span><span class="p">(</span><span class="s">"localhost"</span><span class="p">,</span><span class="w"> </span><span class="mi">1234</span><span class="p">));</span>
+<span class="w"> </span><span class="n">sChannel</span><span class="p">.</span><span class="na">configureBlocking</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+</code></pre></div>
+
+<h3 id="ps10--buffers">Buffers</h3>
+<p>All the IO in NIO goes through Buffers.</p>
+<p>Channels know how to read and write into Buffers, and buffers can read and write into other buffers.</p>
+<p>We'll be using <strong>ByteBuffer</strong>. These are buffers that hold bytes.</p>
+<p>Creating a new ByteBuffer:</p>
+<div class="hl"><pre><span></span><code><span class="kd">final</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">NUM_OF_BYTES</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1024</span><span class="p">;</span>
+<span class="n">ByteBuffer</span><span class="w"> </span><span class="n">buf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ByteBuffer</span><span class="p">.</span><span class="na">allocate</span><span class="p">(</span><span class="n">NUM_OF_BYTES</span><span class="p">);</span>
+</code></pre></div>
+
+<p>Creating a ByteBuffer from an array of bytes:</p>
+<div class="hl"><pre><span></span><code><span class="w"> </span><span class="kt">byte</span><span class="o">[]</span><span class="w"> </span><span class="n">bytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">byte</span><span class="o">[</span><span class="mi">10</span><span class="o">]</span><span class="p">;</span>
+<span class="w"> </span><span class="n">ByteBuffer</span><span class="w"> </span><span class="n">buf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ByteBuffer</span><span class="p">.</span><span class="na">wrap</span><span class="p">(</span><span class="n">bytes</span><span class="p">);</span>
+</code></pre></div>
+
+<h3 id="ps10--flipping">Flipping</h3>
+<p>Each buffer has a <strong>capacity</strong>, <strong>limit</strong> and a <strong>position marker</strong>. The capacity is the total amount of data that can reside in the buffer at a time (think of it as size). The limit is how much data actually exists inside the buffer. The position is like a read/write head pointing to the position that the read has reached or the write has filled.
+You can't read or write more than the limit of the buffer. You can't increase the limit over the capacity. It can be described as</p>
+<div class="hl"><pre><span></span><code><span class="mi">0</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">position</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">limit</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">capacity</span>
+</code></pre></div>
+
+<p>Here is a diagram of the structure:</p>
+<p><img loading="lazy" alt="" src="assets/meni/img/bufferDiagram.PNG" /></p>
+<p>A read operation reads a specified number of bytes from the current position, and updates the position marker to point to the yet unread bytes. Similarly, a write operation writes some bytes from the current position, and then advances the position.</p>
+<p>This means that if someone wrote some bytes into a buffer, and then you want to read them, you need to set the position marker to the start of the buffer, and the limit of the buffer to the former position.</p>
+<p>This is what the Buffer's <code>flip()</code> method does. It sets the limit of the buffer to the current position marker, and the position marker to the start of the Buffer.</p>
+<p>It is equivalent to:</p>
+<div class="hl"><pre><span></span><code><span class="n">Buffer</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">...;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">position</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="na">position</span><span class="p">();</span>
+<span class="n">b</span><span class="p">.</span><span class="na">limit</span><span class="p">(</span><span class="n">position</span><span class="p">);</span>
+<span class="n">b</span><span class="p">.</span><span class="na">position</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+</code></pre></div>
+
+<p>In short, always make sure to call the flip method if you want to read from the buffer after someone has written to it.</p>
+<h3 id="ps10--from-channel-to-buffer-and-back">From Channel to Buffer and back</h3>
+<p>Reading from a channel to a buffer:</p>
+<div class="hl"><pre><span></span><code><span class="n">numBytesRead</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_socketChannel</span><span class="p">.</span><span class="na">read</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</code></pre></div>
+
+<p>Writing from a buffer to a channel:</p>
+<div class="hl"><pre><span></span><code><span class="n">numBytesWritten</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_socketChannel</span><span class="p">.</span><span class="na">write</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</code></pre></div>
+
+<p>If read or write returns -1, it means that the channel is closed.</p>
+<p>Read and write operations on Buffers update the position marker accordingly.</p>

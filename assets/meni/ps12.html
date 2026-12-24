@@ -1,0 +1,904 @@
+<h1 id="ps12--practical-session-12-basic-sql-basic-python-basic-sqlite">Practical Session 12 - Basic SQL, Basic Python, Basic SQLite</h1>
+<ul>
+<li><a href="#practical-session-12---basic-sql-basic-python-basic-sqlite">Practical Session 12 - Basic SQL, Basic Python, Basic SQLite</a></li>
+<li><a href="#basic-sql">Basic SQL</a><ul>
+<li><a href="#sql---structured-query-language">SQL - Structured Query Language</a></li>
+<li><a href="#definitions">Definitions</a></li>
+<li><a href="#data-definition-language">Data Definition Language</a><ul>
+<li><a href="#create-table">Create table</a></li>
+<li><a href="#primary-key">Primary Key</a></li>
+<li><a href="#foreign-key">Foreign Key</a></li>
+</ul>
+</li>
+<li><a href="#data-manipulation-language">Data Manipulation Language</a><ul>
+<li><a href="#insert--delete--update">Insert / Delete / Update</a></li>
+</ul>
+</li>
+<li><a href="#data-query-language">Data Query Language</a><ul>
+<li><a href="#simple-select">Simple Select</a></li>
+<li><a href="#join-operation">Join operation</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a href="#basic-python">Basic Python</a><ul>
+<li><a href="#what-is-python">What is Python?</a></li>
+<li><a href="#coding-python">Coding Python</a></li>
+<li><a href="#special-variables">Special variables</a></li>
+<li><a href="#python-indentation">Python indentation</a></li>
+<li><a href="#strings">Strings</a></li>
+<li><a href="#if-statement">'If' statement</a></li>
+<li><a href="#python-lists">Python Lists</a></li>
+<li><a href="#list-methods">List methods</a></li>
+<li><a href="#for-in-while-if-in">For, in, while, if in</a></li>
+<li><a href="#list-and-string-slicing">List and String slicing</a></li>
+<li><a href="#handling-standard-user-input">Handling standard user input</a></li>
+<li><a href="#file-operations">File operations</a></li>
+<li><a href="#tuples-and-dicts">Tuples and Dicts</a></li>
+<li><a href="#type-hints">Type hints</a></li>
+</ul>
+</li>
+<li><a href="#basic-sqlite">Basic SQLite</a><ul>
+<li><a href="#connection-and-access">Connection and access</a></li>
+<li><a href="#executing-commands">Executing commands</a></li>
+<li><a href="#queries-with-results">Queries with results</a></li>
+</ul>
+</li>
+</ul>
+<h2 id="ps12--basic-sql">Basic SQL</h2>
+<h3 id="ps12--sql-structured-query-language">SQL - Structured Query Language</h3>
+<p>We would like to have a system that stores data that will allow us to:</p>
+<ol>
+<li>
+<p>Store and access data without having to deal with the low level implementation details of storing it (like the syntax of XML files).</p>
+</li>
+<li>
+<p>Access specific records without having to read entire files.</p>
+</li>
+<li>
+<p>Define relations between different "files".</p>
+</li>
+</ol>
+<p>SQL is the standard way to interact with relational databases. It allows us to work with a wide variety of relational database management systems (RDBMS) such as MySQL, PostgreSQL, Microsoft SQL Server, and more.</p>
+<p>SQL is typically divided into five parts, each focusing on a different aspect of database interaction:</p>
+<ol>
+<li>
+<p><strong>Data Definition Language (DDL)</strong>
+   - Used to define and modify the structure of database objects (e.g., tables, indexes, schemas).
+   - Example statements include: <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>, <code>TRUNCATE</code>, and <code>RENAME</code>.</p>
+</li>
+<li>
+<p><strong>Data Query Language (DQL)</strong>
+   - Primarily used to query and retrieve data from the database.
+   - The main statement here is: <code>SELECT</code>.</p>
+</li>
+<li>
+<p><strong>Data Manipulation Language (DML)</strong>
+   - Used to insert, update, and delete data in tables.
+   - Common statements include: <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, and <code>MERGE</code>.</p>
+</li>
+<li>
+<p><strong>Data Control Language (DCL)</strong>
+   - Used to control access and permissions within the database.
+   - Common statements include: <code>GRANT</code> and <code>REVOKE</code>.</p>
+</li>
+<li>
+<p><strong>Transaction Control Language (TCL)</strong>
+   - Used to manage database transactions (groups of operations).
+   - Typical statements include: <code>COMMIT</code>, <code>ROLLBACK</code>, and <code>SAVEPOINT</code>.</p>
+</li>
+</ol>
+<p><strong>DDL</strong> decisions (e.g., table layout, field types, foreign keys) must be carefully planned because <strong>DML</strong> operations (like inserting or updating data) must conform to the structure and rules defined by DDL. Meanwhile, <strong>DQL</strong> (via <code>SELECT</code>) lets you retrieve data based on various conditions, and <strong>DCL</strong> controls who has permission to access or modify that data. Finally, <strong>TCL</strong> ensures that these operations remain consistent and can be committed or rolled back as needed.</p>
+<h3 id="ps12--definitions">Definitions</h3>
+<ul>
+<li>
+<p><strong>Table</strong> - A table in the database, it holds only one kind of records. In the following example each record (row) is comprised of (int, string, string).  </p>
+<p>TEACHING_ASSISTANTS table:</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Office hours</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Majeed</td>
+<td>Sun 10:00-12:00</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Ben</td>
+<td>Tue 17:00-19:00</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Matan</td>
+<td>Wed 16:00-18:00</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Dan</td>
+<td>Mon 11:15-13:15</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Hagit</td>
+<td>Thu 14:15-16:15</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Eran</td>
+<td>Thu 14:00-16:00</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Hussein</td>
+<td>Mon 18:15-20:15</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Irit</td>
+<td>Tue 12:00-14:00</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Morad</td>
+<td>Mon 18:00-20:00</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Yair</td>
+<td>Tue 16:00-18:00</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>Record</strong> - a row from the table. This represents a single entry in a table.<br />
+    A record from that table:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4</td>
+<td>Dan</td>
+<td>Mon 11:15-13:15</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>Primary key</strong> - A field that is unique in a table.<br />
+    The field <strong>id</strong> is the primary key in this example.  </p>
+</li>
+<li>
+<p><strong>Foreign key</strong> - A "pointer" to another a record in another table. This will allow us to define relations between tables.<br />
+    In the following table, the field <strong>TA_ID</strong> is a foreign key, pointing at records in the TEACHING_ASSISTANTS table:  </p>
+<table>
+<thead>
+<tr>
+<th>TA_ID</th>
+<th>GroupNum</th>
+<th>Location</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>11</td>
+<td>90-234</td>
+<td>Sun 14-16</td>
+</tr>
+<tr>
+<td>3</td>
+<td>12</td>
+<td>28-103</td>
+<td>Sun 18-20</td>
+</tr>
+<tr>
+<td>4</td>
+<td>13</td>
+<td>90-141</td>
+<td>Wed 14-16</td>
+</tr>
+<tr>
+<td>6</td>
+<td>21</td>
+<td>72-123</td>
+<td>Thu 12-14</td>
+</tr>
+<tr>
+<td>1</td>
+<td>22</td>
+<td>90-239</td>
+<td>Sun 12-14</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ul>
+<h4 id="ps12--data-definition-language">Data Definition Language</h4>
+<p>The Data Definition Language (DDL) is used to create and destroy databases and database objects. These commands will primarily be used by database administrators during the setup and removal phases of a database project.</p>
+<h5 id="ps12--create-table">Create table</h5>
+<p>Creates a table:</p>
+<ul>
+<li>
+<p>Syntax</p>
+<p><code>SQL
+CREATE [TEMP] [CACHED|MEMORY|TEXT] TABLE name 
+( columnDefinition [, ...] )</code></p>
+<p>columnDefinition:
+<code>SQL
+column DataType [ [NOT] NULL] [PRIMARY KEY] 
+DataType: 
+{ INTEGER | DOUBLE | VARCHAR | DATE | TIME |... }</code></p>
+</li>
+<li>
+<p>Example</p>
+<p><code>SQL
+CREATE TABLE STORE
+(id INTEGER, Name VARCHAR(30), Type VARCHAR(30))</code></p>
+</li>
+</ul>
+<h5 id="ps12--primary-key">Primary Key</h5>
+<p>A primary key is used to uniquely identify each row in a table. It can either be part of the actual record itself , or it can be an artificial field (one that has nothing to do with the actual record). A primary key can consist of one or more fields on a table. When multiple fields are used as a primary key, they are called a composite key.</p>
+<ul>
+<li>
+<p>Example:</p>
+<p><code>SQL
+CREATE TABLE address
+(id INTEGER, Street VARCHAR(50), City VARCHAR(30), HouseNumber INTEGER, ZipCode INTEGER,
+primary key (id))</code></p>
+<p>The part <code>primary key (id)</code> defines the field <strong>id</strong> to be unique in the whole table. Meaning if we have one field where <strong>id = 5</strong> then no other record in that table can have the value 5 in the <strong>id</strong> field.</p>
+</li>
+<li>
+<p>Try inserting the same record <strong>twice</strong> to 'address' table. Can this succeed? What do you expect?</p>
+</li>
+</ul>
+<h5 id="ps12--foreign-key">Foreign Key</h5>
+<p>A foreign key is a field (or fields) that points to the primary key of another table. The purpose of the foreign key is to ensure referential integrity of the data. In other words, only values that are supposed to appear in the database are permitted. For example, say we have two tables, like before. A TEACHING_ASSISTANTS table, and a PRACTICAL_SESSIONS table. In the practical session you may insert only TAs that are already in the TEACHING_ASSISTANTS table. In this case, we will place a foreign key on the PRACTICAL_SESSIONS table and have it relate to the primary key of the TEACHING_ASSISTANTS table. This way, we can ensure that all practical sessions in the PRACTICAL_SESSIONS table are related to a TA in the Teaching Assistant table. In other words, the PRACTICAL_SESSIONS table cannot contain information on a TA that is not in the TEACHING_ASSISTANTS table.</p>
+<p>The structure of these two tables will be as follows:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>type</th>
+<th>characteristic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ID</td>
+<td>INTEGER</td>
+<td>Primary Key</td>
+</tr>
+<tr>
+<td>Name</td>
+<td>VARCHAR(50)</td>
+<td></td>
+</tr>
+<tr>
+<td>Office hours</td>
+<td>VARCHAR(9)</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>type</th>
+<th>characteristic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TA_ID</td>
+<td>INTEGER</td>
+<td>Foreign Key</td>
+</tr>
+<tr>
+<td>GroupNum</td>
+<td>INTEGER</td>
+<td>Primary Key</td>
+</tr>
+<tr>
+<td>Location</td>
+<td>VARCHAR(50)</td>
+<td></td>
+</tr>
+<tr>
+<td>Time</td>
+<td>VARCHAR(9)</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>In the above example, the TA_ID column in the PRACTICAL_SESSIONS table is a foreign key pointing to the ID column in the TEACHING_ASSISTANTS table.</p>
+<ul>
+<li>Syntax:
+ ```SQL <br />
+CREATE TABLE TEACHING_ASSISTANTS
+(
+    ID INTEGER PRIMARY KEY,
+    Name VARCHAR(50),
+    OfficeHours VARCHAR(9)
+)</li>
+</ul>
+<div class="hl"><pre><span></span><code> ```SQL
+CREATE TABLE PRACTICAL_SESSIONS
+(
+    TA_ID INTEGER REFERENCES TEACHING_ASSISTANTS(ID),
+    GroupNum INTEGER PRIMARY KEY,
+    Location VARCHAR(50),
+    Time VARCHAR(9)
+)
+</code></pre></div>
+
+<h4 id="ps12--data-manipulation-language">Data Manipulation Language</h4>
+<p>The Data Manipulation Language (DML) is used to retrieve, insert and modify database information. These commands will be used by all database users during the routine operation of the database.</p>
+<h5 id="ps12--insert-delete-update">Insert / Delete / Update</h5>
+<ul>
+<li>
+<p>Insert<br />
+    Adds one or more new rows of data into a table.</p>
+<p>Syntax:</p>
+<p><code>SQL
+INSERT INTO table [ (column [,...] ) ] 
+{ VALUES(Expression [,...]) | SelectStatement }</code> <br />
+Write a statement that adds a row to the PRACTICAL_SESSIONS table.</p>
+</li>
+<li>
+<p>Delete<br />
+    Removes rows in a table. (And not the table itself!)<br />
+    Syntax:</p>
+<p><code>SQL   
+DELETE FROM table [WHERE Expression]</code>  <br />
+Delete one of the records you just added.</p>
+</li>
+<li>
+<p>Update<br />
+    The UPDATE command can be used to modify information contained within a table, either in bulk or individually.<br />
+    Syntax:</p>
+<p><code>SQL
+UPDATE table SET column = Expression [, ...] 
+[WHERE Expression]</code>
+Example: Our university decided to add an additional practical session to Morad. The following SQL command would do that:</p>
+<p><code>SQL
+INSERT INTO PRACTICAL_SESSIONS (TA_ID, Group, Location, Time)
+VALUES (9, 43, "72-218", "Sun 10-12")</code>
+Later there turns out to be a mistake and the Time should be "Thu 10-12". The following SQL command corrects that:</p>
+<p><code>SQL
+UPDATE PRACTICAL_SESSIONS
+SET Time = "Thu 10-12"
+WHERE GroupNum = 13</code></p>
+</li>
+</ul>
+<h4 id="ps12--data-query-language">Data Query Language</h4>
+<h5 id="ps12--simple-select">Simple Select</h5>
+<p>The SELECT command is the most commonly used command in SQL. It allows database users to retrieve the specific information they desire from an operational database.<br />
+Syntax:</p>
+<div class="hl"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="p">[</span><span class="k">DISTINCT</span><span class="p">]</span><span class="w"> </span>
+<span class="err">{</span><span class="w"> </span><span class="n">selectExpression</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="k">table</span><span class="p">.</span><span class="o">*</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="err">}</span><span class="w"> </span><span class="p">[,</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">]</span><span class="w"> </span>
+<span class="p">[</span><span class="k">INTO</span><span class="w"> </span><span class="p">[</span><span class="n">CACHED</span><span class="o">|</span><span class="n">TEMP</span><span class="o">|</span><span class="nb">TEXT</span><span class="p">]</span><span class="w"> </span><span class="n">newTable</span><span class="p">]</span><span class="w"> </span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">tableList</span><span class="w"> </span>
+<span class="p">[</span><span class="k">WHERE</span><span class="w"> </span><span class="n">Expression</span><span class="p">]</span><span class="w"> </span>
+<span class="p">[</span><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">Expression</span><span class="w"> </span><span class="p">[,</span><span class="w"> </span><span class="p">...]</span><span class="w"> </span><span class="p">]</span>
+<span class="p">[</span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">selectExpression</span><span class="w"> </span><span class="p">[</span><span class="err">{</span><span class="k">ASC</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="k">DESC</span><span class="err">}</span><span class="p">]</span><span class="w"> </span><span class="p">[,</span><span class="w"> </span><span class="p">...]</span><span class="w"> </span><span class="p">]</span><span class="w"> </span>
+<span class="p">[</span><span class="k">LIMIT</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="n">m</span><span class="p">]</span>
+<span class="p">[</span><span class="k">UNION</span><span class="w"> </span><span class="p">[</span><span class="k">ALL</span><span class="p">]</span><span class="w"> </span><span class="n">selectStatement</span><span class="p">]</span>
+</code></pre></div>
+
+<p>The command shown below retrieves all of the information contained within the TEACHING_ASSISTANT table. Note that the asterisk is used as a wildcard in SQL. This literally means "Select everything from the TEACHING_ASSISTANT table."</p>
+<div class="hl"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">TEACHING_ASSISTANT</span>
+</code></pre></div>
+
+<p>Alternatively, users may want to limit the attributes that are retrieved from the database. For example, you may require a list of the last names of all TAs . The following SQL command would retrieve only that information:</p>
+<div class="hl"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">Name</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">TEACHING_ASSISTANT</span>
+</code></pre></div>
+
+<p>Finally, the WHERE clause can be used to limit the records that are retrieved to those that meet specified criteria. We might be interested in reviewing the records of TAs that have office hours at Sunday. The following command retrieves all of the data contained within TEACHING_ASSISTANT for records that have Office hours at Sunday.</p>
+<div class="hl"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">TEACHING_ASSISTANT</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">OfficeHours</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="s1">'Sun%'</span>
+</code></pre></div>
+
+<h5 id="ps12--join-operation">Join operation</h5>
+<p>Now that we have seen a simple select operation from a single table, we would like to access information across a few tables.<br />
+The join action will allow us to do so.  </p>
+<p>The following code will retrieve all a Cartesian product of the information from TEACHING_ASSISTANTS and PRACTICAL_SESSIONS.  </p>
+<div class="hl"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">TEACHING_ASSISTANTS</span><span class="p">,</span><span class="n">PRACTICAL_SESSIONS</span>
+</code></pre></div>
+
+<p>Most of the time we would like to use the join operation to connect related information from given tables.<br />
+for example both TEACHING_ASSISTANTS and PRACTICAL_SESSIONS have a column referring to the ID of a given teaching assistant.<br />
+The following code will retrieve a table containing the name of each TA and his practical session time.  </p>
+<div class="hl"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">ta</span><span class="p">.</span><span class="n">Name</span><span class="p">,</span><span class="w"> </span><span class="n">ps</span><span class="p">.</span><span class="n">GroupNum</span><span class="p">,</span><span class="w"> </span><span class="n">ps</span><span class="p">.</span><span class="k">Location</span><span class="p">,</span><span class="w"> </span><span class="n">ps</span><span class="p">.</span><span class="k">Time</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">TEACHING_ASSISTANTS</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">ta</span>
+<span class="k">JOIN</span><span class="w"> </span><span class="n">PRACTICAL_SESSIONS</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">ps</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">ta</span><span class="p">.</span><span class="n">ID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ps</span><span class="p">.</span><span class="n">TA_ID</span>
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>GroupNum</th>
+<th>Location</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Majeed</td>
+<td>23</td>
+<td>90-239</td>
+<td>Sun 12-14</td>
+</tr>
+<tr>
+<td>Matan</td>
+<td>13</td>
+<td>90-141</td>
+<td>Wed 14-16</td>
+</tr>
+<tr>
+<td>Dan</td>
+<td>22</td>
+<td>72-123</td>
+<td>Thu 12-14</td>
+</tr>
+<tr>
+<td>Morad</td>
+<td>12</td>
+<td>28-103</td>
+<td>Sun 18-20</td>
+</tr>
+<tr>
+<td>Morad</td>
+<td>11</td>
+<td>90-234</td>
+<td>Sun 14-16</td>
+</tr>
+</tbody>
+</table>
+<p>The ON operation lets us choose what is the connection between the two tables we would like to connect on.<br />
+Multiple attributes can be compared by using the AND / OR keyword between comparisons.<br />
+* The AS keyword can be used to give a temporary name to a table or selected attribute.  </p>
+<p>The basic JOIN operation (also called inner join) will ignore any line from TEACHING_ASSISTANTS that does not fit any line in PRACTICAL_SESSIONS.<br />
+For example if TEACHING_ASSISTANTS had another TA that had no PRACTICAL_SESSIONS, he would not appear in an inner join.<br />
+We can force the join to ignore such lines and show them any way (with NULL values in the values concerning PRACTICAL_SESSIONS columns) by using the LEFT JOIN.  </p>
+<p>The following code will retrieve a table containing all TAs with their PS info, or NULL if no PS exists.</p>
+<div class="hl"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">ta</span><span class="p">.</span><span class="n">Name</span><span class="p">,</span><span class="w"> </span><span class="n">ps</span><span class="p">.</span><span class="n">GroupNum</span><span class="p">,</span><span class="w"> </span><span class="n">ps</span><span class="p">.</span><span class="k">Location</span><span class="p">,</span><span class="w"> </span><span class="n">ps</span><span class="p">.</span><span class="k">Time</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">TEACHING_ASSISTANTS</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">ta</span>
+<span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">PRACTICAL_SESSIONS</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">ps</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">ta</span><span class="p">.</span><span class="n">ID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ps</span><span class="p">.</span><span class="n">TA_ID</span>
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>GroupNum</th>
+<th>Location</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Majeed</td>
+<td>23</td>
+<td>90-239</td>
+<td>Sun 12-14</td>
+</tr>
+<tr>
+<td>Matan</td>
+<td>13</td>
+<td>90-141</td>
+<td>Wed 14-16</td>
+</tr>
+<tr>
+<td>Dan</td>
+<td>22</td>
+<td>72-123</td>
+<td>Thu 12-14</td>
+</tr>
+<tr>
+<td>Hagit</td>
+<td>NULL</td>
+<td>NULL</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td>Eran</td>
+<td>NULL</td>
+<td>NULL</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td>Hussein</td>
+<td>NULL</td>
+<td>NULL</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td>Irit</td>
+<td>NULL</td>
+<td>NULL</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td>Morad</td>
+<td>12</td>
+<td>28-103</td>
+<td>Sun 18-20</td>
+</tr>
+<tr>
+<td>Morad</td>
+<td>11</td>
+<td>90-234</td>
+<td>Sun 14-16</td>
+</tr>
+<tr>
+<td>Yair</td>
+<td>NULL</td>
+<td>NULL</td>
+<td>NULL</td>
+</tr>
+</tbody>
+</table>
+<h2 id="ps12--basic-python">Basic Python</h2>
+<h3 id="ps12--what-is-python">What is Python?</h3>
+<ul>
+<li>
+<p>Python is an open-source, general purpose programming language that is dynamic, strongly-typed, object-oriented, functional, and memory-managed.  </p>
+</li>
+<li>
+<p>Python is an interpreted language, meaning that it uses an interpreter to translate and run its code.  </p>
+</li>
+<li>
+<p>The interpreter reads and executes each line of code one at a time, just like a script, and hence the term "scripting language"  </p>
+</li>
+<li>
+<p>Python is dynamic which means that the types are checked only at runtime. But Python is also strongly typed, just like Java. You can only execute operations that are supported by the target type.  </p>
+</li>
+</ul>
+<p>Note that this means that variable names do not have to have a type in Python, their values do.</p>
+<h3 id="ps12--coding-python">Coding Python</h3>
+<p>Being an interpreted language, there are two ways to code Python: using Python's REPL (Read-Eval-Print-Loop), or using files. The REPL is used for "exploratory coding", when we just want to check how something works without the hassle of creating a new file, etc. For example, run <code>python3</code> in the labs:</p>
+<div class="hl"><pre><span></span><code>~&gt;<span class="w"> </span>python3<span class="w">                                                    </span>
+Python<span class="w"> </span><span class="m">3</span>.5.2<span class="w"> </span><span class="o">(</span>default,<span class="w"> </span>Nov<span class="w"> </span><span class="m">23</span><span class="w"> </span><span class="m">2017</span>,<span class="w"> </span><span class="m">16</span>:37:01<span class="o">)</span><span class="w">                         </span>
+<span class="o">[</span>GCC<span class="w"> </span><span class="m">5</span>.4.0<span class="w"> </span><span class="m">20160609</span><span class="o">]</span><span class="w"> </span>on<span class="w"> </span>linux
+Type<span class="w"> </span><span class="s2">"help"</span>,<span class="w"> </span><span class="s2">"copyright"</span>,<span class="w"> </span><span class="s2">"credits"</span><span class="w"> </span>or<span class="w"> </span><span class="s2">"license"</span><span class="w"> </span><span class="k">for</span><span class="w"> </span>more<span class="w"> </span>information.
+&gt;&gt;&gt;<span class="w"> </span>print<span class="o">(</span><span class="s1">'Hello, Python!'</span><span class="o">)</span>
+Hello,<span class="w"> </span>Python!
+&gt;&gt;&gt;<span class="w"> </span>import<span class="w"> </span><span class="nb">time</span>
+&gt;&gt;&gt;<span class="w"> </span>time.time<span class="o">()</span>
+<span class="m">1514924068</span>.7659469
+&gt;&gt;&gt;<span class="w"> </span>exit<span class="o">()</span>
+~&gt;
+</code></pre></div>
+
+<p>Python source files use the ".py" extension and are called "modules." With a Python module <code>hello.py</code>, the easiest way to run it is with the shell command <code>python3 hello.py Morad</code> which calls the Python interpreter to execute the code in <code>hello.py</code>, passing it the command line argument "Morad", Command line arguments will reside in the <code>argv</code> structure of the standard module <code>sys</code>:</p>
+<div class="hl"><pre><span></span><code><span class="c1"># This is a comment.</span>
+<span class="c1"># Import sys module</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="c1"># Gather our code in a main() function</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s1">'Hello,'</span><span class="p">,</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="c1"># Command line args are in sys.argv[1], sys.argv[2] ...</span>
+    <span class="c1"># sys.argv[0] is the script name itself and can be ignored</span>
+ <span class="c1"># Standard boilerplate to call the main() function to begin</span>
+ <span class="c1"># the program.</span>
+ <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+     <span class="n">main</span><span class="p">()</span>
+</code></pre></div>
+
+<h4 id="ps12--special-variables">Special variables</h4>
+<p>Notice the part <code>if __name__ == '__main__': main()</code>. Remember that we said that Python is a 'scripting' language. If we omit this part, then Python will execute the code line by line <strong>in a top-bottom manner</strong>. But since we want a definitive start point, we can use <code>__name__</code> and compare it to <code>'__main__'</code>. Before executing the code, Python will define a few special variables. For example, if the Python interpreter is running that module (the source file) as the main program, it sets the special <code>__name__</code> variable to have a value <code>"__main__"</code>. If this file is being imported from another module, <code>__name__</code> will be set to the module's name.</p>
+<h4 id="ps12--python-indentation">Python indentation</h4>
+<p>One Python feature is that the whitespace indentation of a piece of code affects its meaning. A logical block of statements such as the ones that make up a function should all have the same indentation, set in from the indentation of their parent function or "if" or whatever. If one of the lines in a group has a different indentation, it is flagged as a syntax error.</p>
+<h4 id="ps12--strings">Strings</h4>
+<p>String literals can be enclosed by either double or single quotes, although single quotes are more commonly used:</p>
+<div class="hl"><pre><span></span><code><span class="n">myStr</span> <span class="o">=</span> <span class="s1">'hello.'</span>
+<span class="n">mySecondStr</span> <span class="o">=</span> <span class="s2">"hello."</span>
+</code></pre></div>
+
+<p>Python strings are "immutable" - they cannot be changed after they are created. For example:</p>
+<div class="hl"><pre><span></span><code><span class="n">str1</span> <span class="o">=</span> <span class="s1">'hello'</span>
+<span class="n">str2</span> <span class="o">=</span> <span class="n">str1</span> <span class="o">+</span> <span class="s1">' world'</span>
+</code></pre></div>
+
+<p>In the above code, the expression <code>str2 = str1 + ' world'</code> takes the two strings <code>str1</code> and <code>' world'</code> and builds a new string out of them. We can use the <code>print</code> function to print to the screen. We can also use the <code>str(_)</code> function to convert non-string variables to string:</p>
+<div class="hl"><pre><span></span><code><span class="n">s</span> <span class="o">=</span> <span class="s1">'hello'</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>          <span class="c1"># e</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">))</span>        <span class="c1"># 5</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">s</span> <span class="o">+</span> <span class="s1">' there'</span><span class="p">)</span>  <span class="c1"># hello there</span>
+<span class="n">pi</span> <span class="o">=</span> <span class="mf">3.14</span>
+<span class="n">text</span> <span class="o">=</span> <span class="s1">'The value of pi is '</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">pi</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>          <span class="c1"># The value of pi is 3.14</span>
+</code></pre></div>
+
+<p>There are alot of helpful string methods:</p>
+<ul>
+<li>
+<p><code>s.lower()</code> – returns the lowercase version of a string</p>
+</li>
+<li>
+<p><code>s.upper()</code> – returns the upper version of a string</p>
+</li>
+<li>
+<p><code>s.strip()</code> – returns a string with the whitespaces removed from the start to the end</p>
+</li>
+<li>
+<p><code>s.replace('old', 'new')</code> – returns a <strong>new</strong> string where all occurrences of 'old' have been replaced by 'new'</p>
+</li>
+<li>
+<p><code>s.split('delim')</code> – returns a <strong>list</strong> of substrings separated by the given delimter.<br />
+    For example: <code>'aaa,bbb,ccc'.split(',')</code> gives <code>['aaa', 'bbb', 'ccc'].</code></p>
+</li>
+</ul>
+<p>Python also has a <code>printf()</code>-like facility to put together a string: The <code>%</code> operator.</p>
+<div class="hl"><pre><span></span><code><span class="n">text</span> <span class="o">=</span> <span class="s2">"SPL </span><span class="si">%d</span><span class="s2"> is the most awesome course ever. </span><span class="si">%s</span><span class="s2"> and I take it this year!"</span> <span class="o">%</span> <span class="p">(</span><span class="mi">181</span><span class="p">,</span> <span class="s1">'Mary'</span><span class="p">)</span>
+</code></pre></div>
+
+<h4 id="ps12--if-statement">'If' statement</h4>
+<div class="hl"><pre><span></span><code><span class="k">if</span> <span class="n">x</span> <span class="o">&gt;=</span> <span class="mf">0.5</span> <span class="ow">and</span> <span class="n">y</span> <span class="o">&gt;=</span> <span class="mf">0.5</span><span class="p">:</span>
+  <span class="nb">print</span><span class="p">(</span><span class="s1">'All above half'</span><span class="p">)</span>
+<span class="k">elif</span> <span class="n">x</span> <span class="o">&gt;=</span> <span class="mf">0.5</span> <span class="ow">or</span> <span class="n">y</span> <span class="o">&gt;=</span> <span class="mf">0.5</span><span class="p">:</span>
+  <span class="nb">print</span><span class="p">(</span><span class="s1">'One of them is above half.'</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+  <span class="nb">print</span><span class="p">(</span><span class="s1">'None of them is above half.'</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Notice the <code>:</code> at the end of the <code>if, elif, else</code> lines. <code>elif</code> is basically <code>else if</code> in Java. Notice also the operators <code>or</code> and <code>and</code> – these are the logical operators in Python.</p>
+<h4 id="ps12--python-lists">Python Lists</h4>
+<p>Python has lists. Lists are written within square brackets <code>[]</code>. Lists work similarly to strings - use the <code>len()</code> function and square brackets <code>[]</code> to access data. As in Java, the first element is at index <code>0</code>.</p>
+<div class="hl"><pre><span></span><code><span class="n">cars</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'Ford'</span><span class="p">,</span> <span class="s1">'Honda'</span><span class="p">,</span> <span class="mi">551</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">cars</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>   <span class="c1"># Ford</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">cars</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>   <span class="c1"># Honda</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">cars</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>   <span class="c1"># 551</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">cars</span><span class="p">))</span> <span class="c1"># 3</span>
+</code></pre></div>
+
+<p>Yes. you can mix types in a list in Python. But that is not recommended for your own type-safety.</p>
+<h4 id="ps12--list-methods">List methods</h4>
+<ul>
+<li>
+<p><code>list.append(elem)</code> - adds a single element to the end of the list. Does <strong>not</strong> return the new list, just modifies the original</p>
+</li>
+<li>
+<p><code>list.insert(index, elem)</code> - inserts the element at the given index, shifting elements to the right</p>
+</li>
+<li>
+<p><code>list.remove(elem)</code> - searches for the first instance of the given element and removes it</p>
+</li>
+<li>
+<p><code>list.extend(list2)</code> - adds the elements in list2 to the end of the list. You can also use <code>+=</code> on a list for the same effect</p>
+</li>
+<li>
+<p><code>list.sort()</code> - sorts the list in place (does not return it)</p>
+</li>
+<li>
+<p><code>list.pop(index)</code> - removes the returns the element at the given index</p>
+</li>
+</ul>
+<h4 id="ps12--for-in-while-if-in">For, in, while, if in</h4>
+<p>There are no loops of the syntax <code>for (i=0;i&lt;....;....)</code> in Python.</p>
+<div class="hl"><pre><span></span><code><span class="k">for</span> <span class="n">car</span> <span class="ow">in</span> <span class="n">cars</span><span class="p">:</span>
+  <span class="nb">print</span><span class="p">(</span><span class="n">car</span><span class="p">)</span>
+</code></pre></div>
+
+<p>This is how we run on the elements of a list. Alternatively:</p>
+<div class="hl"><pre><span></span><code><span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">cars</span><span class="p">):</span>
+  <span class="nb">print</span><span class="p">(</span><span class="n">cars</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+  <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+</code></pre></div>
+
+<p>Or, we can create an iterator over a range of numbers using <code>range(start, end)</code> (from <code>start</code> until <code>end</code>, excluding <code>end</code>):</p>
+<div class="hl"><pre><span></span><code><span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">cars</span><span class="p">)):</span>
+  <span class="nb">print</span><span class="p">(</span><span class="n">cars</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+</code></pre></div>
+
+<p>In all cases, the output will be:</p>
+<div class="hl"><pre><span></span><code><span class="n">Ford</span>
+<span class="n">Honda</span>
+<span class="mi">551</span>
+</code></pre></div>
+
+<p>Notice that Python does not have the support for the syntax <code>i++</code>. Only the <code>i = i + someNumber</code> or <code>i += someNumber</code> syntax is accepted.<br />
+This is how you check if an element is a member of a list:</p>
+<div class="hl"><pre><span></span><code><span class="k">if</span> <span class="s1">'Ford'</span> <span class="ow">in</span> <span class="n">cars</span><span class="p">:</span>
+  <span class="nb">print</span><span class="p">(</span><span class="s1">'Yay!'</span><span class="p">)</span>
+</code></pre></div>
+
+<h4 id="ps12--list-and-string-slicing">List and String slicing</h4>
+<p>In Python, lists and strings support slicing: it is a useful way to refer to <em>sub-parts</em> of sequences.<br />
+<code>s[x:y]</code> is the elements of <code>s</code> starting at <strong>index</strong> <code>x</code> until index <code>y</code> <strong>EXCLUDING</strong> element at index <code>y</code>.<br />
+If <code>x</code> is omitted, then it assumes you want the elements starting from the first element until index <code>y</code> exclusive.<br />
+If <code>y</code> is omitted, then it assumes you want the elements from index <code>x</code> until the end of s.<br />
+The example is given on strings, but the same applies to lists:</p>
+<div class="hl"><pre><span></span><code><span class="n">s</span> <span class="o">=</span> <span class="s2">"Morad"</span>
+<span class="n">str1</span> <span class="o">=</span> <span class="n">s</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="mi">4</span><span class="p">]</span>   <span class="c1"># str1 = "ora"</span>
+<span class="n">str2</span> <span class="o">=</span> <span class="n">s</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>    <span class="c1"># str2 = "orad"</span>
+<span class="n">str3</span> <span class="o">=</span> <span class="n">s</span><span class="p">[:]</span>     <span class="c1"># str3 = "Morad"</span>
+<span class="n">str4</span> <span class="o">=</span> <span class="n">s</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="mi">100</span><span class="p">]</span> <span class="c1"># str4 = "orad" - an index that is too big is truncated down to the string length</span>
+</code></pre></div>
+
+<p>Python also supports negative indexes in slicing. If the string is <code>s = "Morad"</code>, then <code>s[-1]</code> is <code>d</code>, <code>s[-2]</code> is <code>a</code>, etc. An index <code>-n</code> means "the <code>n</code>-th to last element".</p>
+<h4 id="ps12--handling-standard-user-input">Handling standard user input</h4>
+<p>Here is an echo example, that exits whenever we type exit</p>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Input: "</span><span class="p">)</span>
+        <span class="n">inputline</span> <span class="o">=</span> <span class="nb">input</span><span class="p">()</span>  <span class="c1"># read a line from the user</span>
+        <span class="k">if</span> <span class="n">inputline</span> <span class="o">==</span> <span class="s1">'exit'</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">outline</span> <span class="o">=</span> <span class="n">inputline</span> <span class="o">+</span> <span class="s2">".."</span> <span class="o">+</span> <span class="n">inputline</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:]</span> <span class="o">+</span> <span class="s2">".."</span> <span class="o">+</span> <span class="n">inputline</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:]</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"Got echo: </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">outline</span><span class="p">,))</span>
+ <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+     <span class="n">main</span><span class="p">()</span>
+</code></pre></div>
+
+<p>Output example:</p>
+<div class="hl"><pre><span></span><code>Input: 
+hello
+Got echo: hello..lo..lo
+Input: 
+Morad
+Got echo: Morad..ad..ad
+Input: 
+exit
+</code></pre></div>
+
+<h4 id="ps12--file-operations">File operations</h4>
+<p>We can open a file given the filename using <code>open(filename)</code>. Then we can run on each line easily. Here is a short example that opens a file given in the command-line arguments:</p>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">):</span>
+    <span class="n">inputfilename</span> <span class="o">=</span> <span class="n">args</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">inputfilename</span><span class="p">)</span> <span class="k">as</span> <span class="n">inputfile</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">inputfile</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+     <span class="n">main</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">)</span>
+</code></pre></div>
+
+<p>The <code>with</code> keyword states that Python should automatically close the resources for us (ie, the filestream) when:</p>
+<ol>
+<li>
+<p>An exception occurs</p>
+</li>
+<li>
+<p>The scope ends. In this case, the scope is the whole program run.</p>
+</li>
+</ol>
+<p>It is very similar to the <code>try-with-resources</code> concept of Java.  </p>
+<p>A useful method that checks whether a file exists is:</p>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+</code></pre></div>
+
+<h4 id="ps12--tuples-and-dicts">Tuples and Dicts</h4>
+<p>Tuples and Dicts are very strong structures in Python which we are interested in.<br />
+Read about tuples here: <a target="_blank" rel="noopener" href="https://www.tutorialspoint.com/python/python_tuples.htm">https://www.tutorialspoint.com/python/python_tuples.htm</a><br />
+Read about dicts here: <a target="_blank" rel="noopener" href="https://www.tutorialspoint.com/python/python_dictionary.htm">https://www.tutorialspoint.com/python/python_dictionary.htm</a></p>
+<h4 id="ps12--type-hints">Type hints</h4>
+<p>Type hints are a way to specify the expected type of a value within the code. They are not enforced at runtime, but they can be used by static type checkers, IDEs, and other tools to improve code readability, catch bugs early, and provide other benefits.</p>
+<p>Type hints are written in a special syntax, using type annotations and type comments, which are usually placed immediately before the variable or expression being hinted. For example:</p>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">greet</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Hello, </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">!"</span>
+
+<span class="n">x</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
+<span class="n">y</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.3</span>
+<span class="n">z</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">to_complex</span><span class="p">(</span><span class="n">real</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">imag</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="n">real</span><span class="p">,</span> <span class="n">imag</span><span class="p">)</span> <span class="c1">#constructor of complex</span>
+</code></pre></div>
+
+<p>In these examples, <code>str</code>, <code>int</code>, <code>float</code>, <code>List</code>, and <code>complex</code> are all built-in or user-defined types, and the <code>-&gt;</code> symbol is used to specify the return type of a function.</p>
+<p>Type hints can be used to hint the types of variables, arguments, returns, class attributes, and more. They can also be used to hint the types of generic variables and values, using type variables and type aliases.</p>
+<p>Type hints are a relatively new feature in Python, introduced in version 3.5. They are optional and not enforced by the interpreter, but many tools and libraries make use of them to provide static analysis, type checking, and other functionality.</p>
+<h2 id="ps12--basic-sqlite">Basic SQLite</h2>
+<p>SQLite is a library that provides a lightweight disk-based database that doesn't require a separate server process and allows accessing the database using a nonstandard variant of the SQL query language. There exists a module called <code>sqlite3</code> that provides an SQLite interface for python.</p>
+<h3 id="ps12--connection-and-access">Connection and access</h3>
+<p>To use the module we must first create a connection to the database.<br />
+If the given database name does not exist, it will be created.</p>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span> 
+<span class="n">dbcon</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s1">'example.db'</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Once we have a connection, we would like to execute commands. In order to be able to do so, we must create a <code>cursor</code> object.<br />
+A <code>cursor</code> object is an object that lets you <em>traverse</em> records in a database. Cursors facilitate subsequent processing in conjunction with the traversal, such as retrieval, addition and removal of database records.</p>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+<span class="n">dbcon</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s1">'example.db'</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">dbcon</span><span class="p">:</span>
+    <span class="n">cursor</span> <span class="o">=</span> <span class="n">dbcon</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+</code></pre></div>
+
+<h3 id="ps12--executing-commands">Executing commands</h3>
+<p>Now that we have a <code>cursor</code>, we can execute SQL commands:</p>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+<span class="n">dbcon</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s1">'example.db'</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">dbcon</span><span class="p">:</span>
+    <span class="n">cursor</span> <span class="o">=</span> <span class="n">dbcon</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+    <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"CREATE TABLE Students(ID INTEGER PRIMARY KEY, NAME TEXT NOT NULL)"</span><span class="p">)</span> <span class="c1"># create table students</span>
+    <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"INSERT INTO Students VALUES(?,?)"</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="s1">'Morad'</span><span class="p">))</span> <span class="c1"># add entry 'id = 1, name = Morad' into the table.</span>
+    <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"INSERT INTO Students VALUES(?,?)"</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="s1">'Harry Potter'</span><span class="p">))</span>
+</code></pre></div>
+
+<p>Notice that <code>(1, 'Morad',)</code> is a Python tuple. Note the syntax of <code>?</code>; these are fields that are replaced one by one using the given tuple.</p>
+<h3 id="ps12--queries-with-results">Queries with results</h3>
+<p>As we have seen, some SQL queries yield result(s), like the <code>SELECT</code> query. These can be <code>fetched</code> from the cursor after executing the query.<br />
+Cursors have two methods that interest us regarding this:</p>
+<p><code>cursor.fetchone()</code></p>
+<p>fetches one of the results of the query in the form of a tuple, or <code>None</code> if none is available</p>
+<p><code>cursor.fetchall()</code></p>
+<p>fetches all of the results of the query, returning a list of tuples</p>
+<p>Let's see this by example:</p>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="n">databaseexisted</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="s1">'example.db'</span><span class="p">)</span>
+<span class="n">dbcon</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s1">'example.db'</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">dbcon</span><span class="p">:</span>
+    <span class="n">cursor</span> <span class="o">=</span> <span class="n">dbcon</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+     <span class="k">if</span> <span class="ow">not</span> <span class="n">databaseexisted</span><span class="p">:</span> <span class="c1"># First time creating the database. Create the tables</span>
+         <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"CREATE TABLE Students(ID INTEGER PRIMARY KEY, NAME TEXT NOT NULL)"</span><span class="p">)</span> <span class="c1"># create table students</span>
+         <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"INSERT INTO Students VALUES(?,?)"</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="s1">'Morad'</span><span class="p">,))</span> <span class="c1"># add entry 'id = 1, name = Morad' into the table.</span>
+         <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"INSERT INTO Students VALUES(?,?)"</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="s1">'Harry Potter'</span><span class="p">,))</span>
+     <span class="c1"># let's get all students and print their entries</span>
+     <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"SELECT * FROM Students"</span><span class="p">);</span>
+     <span class="n">studentslist</span> <span class="o">=</span> <span class="n">cursor</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+     <span class="nb">print</span><span class="p">(</span><span class="s2">"All students as list:"</span><span class="p">)</span>
+     <span class="nb">print</span><span class="p">(</span><span class="n">studentslist</span><span class="p">)</span>
+     <span class="nb">print</span><span class="p">(</span><span class="s2">"All students one by one:"</span><span class="p">)</span>
+     <span class="k">for</span> <span class="n">student</span> <span class="ow">in</span> <span class="n">studentslist</span><span class="p">:</span>
+         <span class="nb">print</span><span class="p">(</span><span class="s2">"Student name: "</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">student</span><span class="p">))</span>
+     <span class="c1"># let's get the name of the student of id 1</span>
+     <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"SELECT NAME FROM Students WHERE ID=(?)"</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,))</span>
+     <span class="n">studentwithid1</span> <span class="o">=</span> <span class="n">cursor</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+     <span class="nb">print</span><span class="p">(</span><span class="s2">"Student with id 1: "</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">studentwithid1</span><span class="p">))</span>
+     <span class="c1"># let's get the name of the student of id 5</span>
+     <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"SELECT NAME FROM Students WHERE ID=(?)"</span><span class="p">,</span> <span class="p">(</span><span class="mi">5</span><span class="p">,))</span>
+     <span class="n">studentwithid5</span> <span class="o">=</span> <span class="n">cursor</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+     <span class="nb">print</span><span class="p">(</span><span class="s2">"Student with id 5: "</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">studentwithid5</span><span class="p">))</span>
+</code></pre></div>
+
+<p>Note the commas in (1,) and (5,) to make them a single element tuple, e.g. (1) would be evaluated as 1.</p>
+<p>Here is the output of the above script:</p>
+<div class="hl"><pre><span></span><code>All students as list:
+[(1, 'Morad'), (2, 'Harry Potter')]
+All students one by one:
+Student name: (1, 'Morad')
+Student name: (2, 'Harry Potter')
+Student with id 1: ('Morad',)
+Student with id 5: None
+</code></pre></div>
+
+<p>Notes:</p>
+<ol>
+<li>
+<p>In order not to try to create the tables and put the entries each time, we checked if the file existed. If it did, we know that we have created the database, the tables, and entered the data in the past, so we don't need to do that again. This was achieved using <code>os.path.isfile</code></p>
+</li>
+<li>
+<p>Note how the last example gave us <code>None</code> because no student exists with id <code>5</code></p>
+</li>
+<li>
+<p>Why are we so sure that we should use <code>fetchone</code> and not <code>fetchall</code> in the second and third calls to the db? Because we select rows by the field <code>ID</code> which is a primary key, so we are sure it is unique, so <strong>at most</strong> one row exists with such an ID.</p>
+</li>
+</ol>

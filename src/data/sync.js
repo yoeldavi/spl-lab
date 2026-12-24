@@ -1,0 +1,140 @@
+// For every lecture: which of Meni's notes are shown beside it, and for every topic (in order)
+// the slide page where it starts (p) and the heading in Meni's notes where it starts (m = "doc#anchor").
+// m: null means "keep the notes where they are" (the notes have no section for that topic).
+export const SYNC = {
+  1: {
+    docs: ["course-overview", "runtime-environments"],
+    topics: [
+      { p: 2, m: "course-overview#systems-programming-course-overview" },
+      { p: 3, m: "runtime-environments#run-time-environments-rte" },
+      { p: 4, m: "runtime-environments#operating-system-definition" },
+      { p: 7, m: "runtime-environments#process-definition" },
+      { p: 9, m: "runtime-environments#process-life-cycle" },
+      { p: 11, m: "runtime-environments#the-java-virtual-machine-jvm" },
+      { p: 12, m: "runtime-environments#a-java-program-lifecycle" },
+    ],
+  },
+  2: {
+    docs: ["stack-heap-gc"],
+    topics: [
+      { p: 1, m: "stack-heap-gc#background-memory-technologies" },
+      { p: 2, m: "stack-heap-gc#hardware-perspective" },
+      { p: 3, m: "stack-heap-gc#memory-access" },
+      { p: 5, m: "stack-heap-gc#stack-model-vs-heap-model" },
+      { p: 5, m: "stack-heap-gc#procedures" },
+      { p: 6, m: "stack-heap-gc#heap" },
+      { p: 7, m: "stack-heap-gc#manipulating-the-stack-and-the-heap-in-c" },
+      { p: 9, m: "stack-heap-gc#heap-advantages-and-disadvantages" },
+    ],
+  },
+  3: {
+    docs: ["cpp-pointers", "cpp-resources"],
+    topics: [
+      { p: 3, m: "cpp-pointers#introduction" },
+      { p: 4, m: "cpp-pointers#some-examples" },
+      { p: 5, m: "cpp-pointers#the-reference-concept" },
+      { p: 7, m: "cpp-pointers#parameter-passing" },
+      { p: 9, m: "cpp-pointers#returning-values-from-functions" },
+      { p: 11, m: "cpp-resources#construction-and-destruction-of-objects" },
+      { p: 13, m: "cpp-resources#the-lifecycle-of-an-object" },
+      { p: 16, m: "cpp-resources#the-rule-of-3" },
+      { p: 19, m: "cpp-resources#move-semantics-or-the-rule-of-5" },
+      { p: 21, m: "cpp-resources#c-templates" },
+    ],
+  },
+  4: {
+    docs: ["cpp-oop"],
+    topics: [
+      { p: 2, m: "cpp-oop#inheritance-polymorphism-and-the-object-memory-model" },
+      { p: 3, m: "cpp-oop#implementing-interfaces-in-c" },
+      { p: 4, m: "cpp-oop#memory-layout-and-inheritance" },
+      { p: 5, m: "cpp-oop#casting-and-addresses" },
+      { p: 6, m: "cpp-oop#late-binding" },
+      { p: 7, m: "cpp-oop#polymorphism-implementation-vtable" },
+      { p: 10, m: "cpp-oop#the-visitor-pattern" },
+    ],
+  },
+  5: {
+    docs: ["procs-threads-and-fibers", "thread-safety1", "testing"],
+    topics: [
+      { p: 1, m: "procs-threads-and-fibers#processes-and-scheduling" },
+      { p: 2, m: "procs-threads-and-fibers#threads2" },
+      { p: 4, m: "procs-threads-and-fibers#threading-support-in-java" },
+      { p: 6, m: "procs-threads-and-fibers#the-thread-api" },
+      { p: 7, m: "procs-threads-and-fibers#when-to-use-threads" },
+      { p: 8, m: "thread-safety1#the-dangers-of-concurrent-execution" },
+      { p: 12, m: "thread-safety1#pre-conditions-post-conditions-and-invariants" },
+      { p: 12, m: "testing#design-by-contract-dbc" },
+    ],
+  },
+  6: {
+    docs: ["thread-safety1", "thread-safety2"],
+    topics: [
+      { p: 5, m: "thread-safety1#safety" },
+      { p: 6, m: "thread-safety1#safe-concurrent-programming-ingredients" },
+      { p: 7, m: "thread-safety1#immutable-objects" },
+      { p: 8, m: "thread-safety2#java-monitors-and-the-synchronized-keyword" },
+      { p: 11, m: "thread-safety2#partially-synchronized-objects" },
+      { p: 12, m: "thread-safety2#memory-visibility-and-instruction-re-ordering" },
+      { p: 14, m: "thread-safety2#design-patterns-to-enforce-safety" },
+      { p: 16, m: "thread-safety2#version-iterators" },
+    ],
+  },
+  7: {
+    docs: ["thread-safety2", "liveliness-and-performance"],
+    topics: [
+      { p: 1, m: "thread-safety2#atomic-instructions" },
+      { p: 3, m: "thread-safety2#atomic-instructions" },
+      { p: 4, m: "thread-safety2#guarded-methods-and-waiting" },
+      { p: 6, m: "thread-safety2#guarded-suspension" },
+      { p: 8, m: "thread-safety2#java-mechanics-for-guarded-suspension" },
+      { p: 9, m: "thread-safety2#semaphores" },
+      { p: 12, m: "thread-safety2#readerswriters-example" },
+      { p: 16, m: null },
+      { p: 20, m: "liveliness-and-performance#liveness" },
+    ],
+  },
+  8: {
+    docs: ["communication-overview", "application-level-proto", "reactor", "cis"],
+    topics: [
+      { p: 1, m: "communication-overview#communication-introduction-and-sockets" },
+      { p: 4, m: "communication-overview#what-is-communication" },
+      { p: 5, m: "communication-overview#terminology" },
+      { p: 6, m: "communication-overview#network-communication-models" },
+      { p: 7, m: "communication-overview#udp" },
+      { p: 9, m: "application-level-proto#protocol-definition" },
+      { p: 11, m: "application-level-proto#protocol-and-server-separation" },
+      { p: 13, m: "application-level-proto#concurrency-models-of-tcp-servers" },
+      { p: 16, m: "reactor#the-reactor-design-pattern" },
+      { p: 22, m: "reactor#concurrency-issues" },
+      { p: 34, m: "cis#the-command-invocation-protocol" },
+    ],
+  },
+  9: {
+    docs: ["persistence", "sql-python"],
+    topics: [
+      { p: 1, m: "persistence#file-system-services" },
+      { p: 2, m: "persistence#the-relational-model" },
+      { p: 3, m: "persistence#case-study-a-data-model-for-colleges" },
+      { p: 5, m: "persistence#sql" },
+      { p: 7, m: "persistence#keys" },
+      { p: 9, m: "persistence#data-integrity-constraints" },
+      { p: 11, m: "sql-python#python-in-1-hour" },
+      { p: 16, m: "sql-python#dao-dto-and-the-repository-design-patterns" },
+      { p: 21, m: null },
+    ],
+  },
+};
+
+// Meni's practical-session pages shown in each lecture's tutorial tab
+export const PS = {
+  1: ["ps01-linux", "ps01-hello", "ps01-makefile", "ps01-types"],
+  2: ["ps02"],
+  3: ["ps03"],
+  4: ["ps04"],
+  5: ["ps05"],
+  6: ["ps06"],
+  7: ["ps07", "ps08"],
+  8: ["ps09", "ps10", "ps11"],
+  9: ["ps12", "ps13"],
+};

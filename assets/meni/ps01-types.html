@@ -1,0 +1,98 @@
+<h1 id="ps01-types--c-types">C++ Types</h1>
+<p>The following is taken from Moving from Java to C++.</p>
+<h3 id="ps01-types--example-of-some-of-the-primitive-built-in-types">Example of some of the primitive (built-in) types</h3>
+<h3 id="ps01-types--int">int</h3>
+<h3 id="ps01-types--double">double</h3>
+<h3 id="ps01-types--long">long</h3>
+<h3 id="ps01-types--bool">bool</h3>
+<p>char</p>
+<div class="hl"><pre><span></span><code>int days = 0;
+</code></pre></div>
+
+<h3 id="ps01-types--constants">Constants</h3>
+<p>C++ uses the const keyword instead of Java's final.</p>
+<div class="hl"><pre><span></span><code>const int DAYS_PER_YEAR = 365;
+</code></pre></div>
+
+<h3 id="ps01-types--c-standard-library">C++ Standard library</h3>
+<p>C++ standard library is a collection of classes and function written in the core language and is part of the C++ standard.</p>
+<p>This basic libraries are based on STL (Standard template library), That were developed by SGI. It contains 4 major components:</p>
+<h3 id="ps01-types--algorithms-such-as-binary-search-or-lower-bound">Algorithms - Such as binary search or lower bound</h3>
+<p>Containers - Such as vectors, set, stack, map, queue etc…</p>
+<p>Functional - Set of class templates for function objects (Function wrappers). We will discuss templates in a later class.</p>
+<p>Iterators - Iterators for STL containers. including random access iterator, bidirectional iterators ect…</p>
+<p>Each component implements some of the basic objects and functionalities needed in most programs (printing, files, hash maps, linked lists, strings etc…).</p>
+<p>If you wish to find specific items or how to use specific algorithms and container, cplusplus is a great source of knowledge with a good search option.</p>
+<h3 id="ps01-types--string">String</h3>
+<p>The C++ string type is called string. It comes under the namespace std (i.e. std::string), included from string. Namespaces are somewhat similar to Java packages (we will elaborate on this later).</p>
+<h3 id="ps01-types--ascii-vs-unicode">ASCII vs. Unicode</h3>
+<p>Both are storage formats. UTF-8 is usually 8-bit, giving 256 characters - unable to represent any languages besides English. In Unicode, each logical character is represented by a 32-bit integer, giving a total 65535 characters that can represented.</p>
+<div class="hl"><pre><span></span><code>#include &lt;string&gt;
+using namespace std;
+
+string str = "We go step by step to the target";
+</code></pre></div>
+
+<p>It is quite similar to the Java String type. However, pay attention to these differences:</p>
+<p>C++ strings store characters regardless of Encoding (might be UTF-8 or Unicode characters strings) and the reading of the strings is OS dependent)</p>
+<div class="hl"><pre><span></span><code>
+</code></pre></div>
+
+<p>string hebrew = "רכילות";  // might show something else on different OS</p>
+<p>C++ strings can be modified, whereas Java strings are immutable.</p>
+<div class="hl"><pre><span></span><code>
+</code></pre></div>
+
+<p>str.insert(str.end(),3,'!');  // result str is: "We go step by step to the target!!!"</p>
+<p>The substring operation in C++ is called substr. The command s.substr(i, n) extracts a substring of length n starting at position i.</p>
+<div class="hl"><pre><span></span><code>int n = str.find("step");
+</code></pre></div>
+
+<p>string s = str.substr(n, 12);  // = step by step</p>
+<p>You can only concatenate strings with other strings, not with arbitrary objects.</p>
+<p>To compare strings, use the relational operators == != &lt; &lt;= &gt; &gt;=. The last four operators perform lexicographic comparison. This is actually more convenient than the use of equals and compareTo in Java.</p>
+<p>More information and examples, here.</p>
+<h3 id="ps01-types--templates">Templates</h3>
+<p>Before we continue to Vector, a word about C++ templates. Class templates are special classess that can operate with generic types. This allows us to create a class template whose functionality can be adapted to more than one type or class without repeating the entire code for each type. It is conceptually similar to Java Generics introduced in 1.5.</p>
+<h3 id="ps01-types--vector">Vector</h3>
+<p>Vector comes under the namespace std (i.e. std::vector), included from .</p>
+<div class="hl"><pre><span></span><code>#include &lt;vector&gt;
+using namespace std;
+</code></pre></div>
+
+<p>The C++ vector construct combines the best features of arrays and vectors in Java. A C++ vector has convenient element access (i.e. random access), and it can grow dynamically. If T is any type, then vector<T> is a dynamic array of elements of type T. Read the explanations in the comments:</p>
+<div class="hl"><pre><span></span><code>vector&lt;int&gt; a;       // makes an initially empty vector that can handle only int types.
+vector&lt;int&gt; b(100);  // makes a vector that has initially 100 elements, each one a zero.
+
+a.push_back(7);      // will add the element 7 to the end of the vector
+
+int n = a.back();   // gets the last element from a.
+
+a.pop_back(); // removes the last element from a.
+
+size_t size = a.size();  // find the current number of elements in a.
+
+//You access the elements with the familiar [] operator:
+for (size_t i = 0; i &lt; a.size(); ++i) {
+   sum = sum + a[i];
+}
+
+// You access the elements by an iterator
+std::vector&lt;int&gt;::iterator it;
+for(it = a.begin(); it != a.end(); ++it) {
+  sum = sum + *(it);    // You will learn about * next time!!
+}
+</code></pre></div>
+
+<h3 id="ps01-types--iterator-pattern">Iterator pattern</h3>
+<p>In object-oriented programming, the Iterator pattern is a design pattern in which iterators are used to aggregate object sequentially without exposing its underlying representation. An Iterator object encapsulates the internal structure of how the iteration occurs.</p>
+<h3 id="ps01-types--no-runtime-check-in-c">No runtime check in c++</h3>
+<p>As in Java, array indexes are between 0 and (a.size() - 1). However, unlike Java, there is no runtime check for legal array indexes. Accessing an illegal index can cause very serious unreported errors. You can use external tools, such as valgrind, for runtime error detection.</p>
+<p>Use C++ arrays with care and only if you know what you are doing. If you're looking for a safer data-structure which is closer to the java array, use vector instead.</p>
+<h3 id="ps01-types--deep-copy-semantic-defined-by-the-operator">Deep copy semantic defined by the operator =</h3>
+<p>Just like all other C++ objects, vectors are values. If you assign one vector to another, all elements are copied. This is specified in vector's operator = definition.</p>
+<div class="hl"><pre><span></span><code>
+</code></pre></div>
+
+<p>vector<int> b = a; /<em> all elements are copied </em>/</p>
+<p>Contrast that with the situation in Java. In Java, an array variable is a reference to the array. Making a copy of the variable just yields a second reference to the same array.</p>

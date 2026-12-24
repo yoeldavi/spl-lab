@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { T, Ico, Blocks, Reveal } from "./rich.jsx";
-import { PdfView, PdfModal } from "./pdfview.jsx";
+import { StudyPane, PagesModal, MeniDocs, meniTitle } from "./studypane.jsx";
+import { SYNC, PS } from "./data/sync.js";
+import { ARCHIVE } from "./data/archive.js";
 import { LECTURES } from "./data/index.js";
 import { EXAMS as EX0 } from "./data/exams.js";
 import { TUTS as TU0 } from "./data/tut1.js";
@@ -63,9 +65,10 @@ function parseHash() {
   const h = (location.hash || "").replace(/^#\/?/, "");
   const m = /^l(\d+)(?:[-/](\w+))?$/.exec(h);
   if (m) return { view: "week", n: +m[1], tab: m[2] || "home" };
+  if (h === "archive") return { view: "archive" };
   return { view: "path" };
 }
-const go = (r) => { location.hash = r.view === "path" ? "#path" : `#l${r.n}-${r.tab || "home"}`; };
+const go = (r) => { location.hash = r.view === "path" ? "#path" : r.view === "archive" ? "#archive" : `#l${r.n}-${r.tab || "home"}`; };
 
 // ---------- rail ----------
 function Rail({ route, onPick }) {
@@ -96,6 +99,11 @@ function Rail({ route, onPick }) {
             );
           })}
         </div>
+        <button className={"rail-path rail-arch" + (route.view === "archive" ? " on" : "")} onClick={() => onPick({ view: "archive" })}>
+          <span className="rail-path-ic"><Ico n="archive" s={16} /></span>
+          <span style={{ flex: 1, fontWeight: 600 }}>ארכיון מבחנים</span>
+          <span className="kicker">2003–2025</span>
+        </button>
         <p className="muted" style={{ fontSize: ".78rem", margin: ".8rem .4rem 0", lineHeight: 1.6 }}>ההתקדמות נשמרת בדפדפן הזה בלבד.</p>
       </div>
     </nav>
@@ -169,12 +177,12 @@ function WeekHome({ L }) {
   const Card = ({ cls, emoji, kind, name, desc, d, t, unit, tab, disabled }) => (
     <button className={"wk-card " + cls + (t && d >= t ? " done" : "")} disabled={disabled} onClick={() => go({ view: "week", n: L.n, tab })}>
       <div className="wk-top"><span className="wk-emoji">{emoji}</span><span className="wk-kind">{kind}</span>
-        <span className="wk-badge">{disabled ? "בקרוב" : `${t ? Math.round((100 * d) / t) : 0}%`}</span></div>
+        <span className="wk-badge">{disabled ? "בקרוב" : t ? `${Math.round((100 * d) / t)}%` : "קריאה"}</span></div>
       <div className="wk-name">{name}</div>
       <div className="wk-desc">{desc}</div>
       <div className="wk-go">
         {!disabled && <div className="seg">{Array.from({ length: Math.min(t, 16) }).map((_, i) => <i key={i} className={i < Math.round((d / t) * Math.min(t, 16)) ? "done" : ""} />)}</div>}
-        <div className="wk-row"><span className="wk-stat">{disabled ? "חומר התרגול לשבוע הזה עוד לא הועלה" : `${d} / ${t} ${unit}`}</span>{!disabled && <span className="wk-cta">להתחיל <Ico n="next" s={15} /></span>}</div>
+        <div className="wk-row"><span className="wk-stat">{disabled ? "חומר התרגול לשבוע הזה עוד לא הועלה" : t ? `${d} / ${t} ${unit}` : "חומר מלא מאתר הקורס"}</span>{!disabled && <span className="wk-cta">להתחיל <Ico n="next" s={15} /></span>}</div>
       </div>
     </button>
   );
@@ -190,14 +198,14 @@ function WeekHome({ L }) {
       </div>
       <div className="wk-grid">
         <Card cls="" emoji="📖" kind="הרצאה" name={`הרצאה ${L.n}: ${L.title}`} desc={L.lecDesc} d={p.lecDone} t={p.lecTot} unit="נושאים הושלמו" tab="lecture" />
-        <Card cls="c-tut" emoji="✍️" kind="תרגול" name={tut ? tut.title : "תרגול"} desc={tut ? tut.desc : "כשתעלו את מצגת התרגול של השבוע (PS) והקבצים שלה, הלשונית הזו תתמלא בהסבר לכל שקף וקוד עם הערות לכל שורה."} d={p.tutDone} t={p.tutTot} unit="חלקים הושלמו" tab="tutorial" disabled={!tut} />
+        <Card cls="c-tut" emoji="✍️" kind="תרגול" name={tut ? tut.title : "תרגול: החומר של מני"} desc={tut ? tut.desc : `חומר התרגול מאתר הקורס (באנגלית): ${(PS[L.n] || []).map(meniTitle).join(" · ")}`} d={p.tutDone} t={p.tutTot} unit="חלקים הושלמו" tab="tutorial" />
         <Card cls="c-lab" emoji="🧪" kind="פתרון תרגילים" name={`תרגילים לשבוע ${L.n}`} desc={`${L.mcq.length} שאלות אמריקאיות עם הסבר לכל תשובה${examsOf(L.n).length ? `, ו-${examsOf(L.n).length} שאלות ממבחני עבר עם פתרון מלא` : ""}.`} d={p.labDone} t={p.labTot} unit="תרגילים נפתרו" tab="lab" />
       </div>
       <div className="card srcbox">
         <div className="kicker" style={{ marginBottom: ".4rem" }}>מקורות השבוע</div>
         <div className="chips-wrap">
           <a className="chip" href={L.pdf} target="_blank" rel="noopener"><Ico n="file" s={14} /> <bdi>{L.file}</bdi> · עמ׳ {L.pages}</a>
-          {L.readings.map((r) => <span key={r} className="chip"><Ico n="book" s={14} /> <bdi>{r}</bdi></span>)}
+          {SYNC[L.n].docs.map((d) => <a key={d} className="chip" href={`https://bguspl.github.io/class_material/${d}.html`} target="_blank" rel="noopener"><Ico n="book" s={14} /> <bdi>מני: {meniTitle(d)}</bdi></a>)}
         </div>
       </div>
     </div>
@@ -205,24 +213,47 @@ function WeekHome({ L }) {
 }
 
 // ---------- topic pager (lecture + tutorial) ----------
-function Pager({ items, doneKey, kind, L, pdf, onBack }) {
+const wide = () => window.matchMedia && matchMedia("(min-width: 1100px)").matches;
+function Pager({ items, doneKey, kind, pane, onBack }) {
   const [done, setDone] = useStore(doneKey, []);
   const [i, setI] = useStore(doneKey + ":cur", 0);
-  const [showPdf, setShowPdf] = useState(false);
+  const [open, setOpen] = useState(() => !!pane && wide() && store.get("pane:open", true));
+  const [mode, setMode] = useStore("pane:mode", "b");
+  const [linked, setLinked] = useStore("pane:linked", true);
+  const syncRef = useRef(null);
+  const artRef = useRef(null);
   const idx = Math.min(i, items.length - 1);
   const it = items[idx];
+  const toggle = () => { const v = !open; setOpen(v); if (wide()) store.set("pane:open", v); };
   useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [idx]);
+  // scroll progress inside the current topic drives the slides + notes
+  useEffect(() => {
+    if (!open) return;
+    let raf = 0;
+    const calc = () => {
+      raf = 0;
+      const el = artRef.current; if (!el || !syncRef.current) return;
+      const r = el.getBoundingClientRect();
+      const span = Math.max(1, r.height - window.innerHeight * 0.55);
+      const p = Math.min(1, Math.max(0, (150 - r.top) / span));
+      syncRef.current(idx, p);
+    };
+    const f = () => { if (!raf) raf = requestAnimationFrame(calc); };
+    window.addEventListener("scroll", f, { passive: true });
+    const t = setTimeout(calc, 60);
+    return () => { window.removeEventListener("scroll", f); clearTimeout(t); if (raf) cancelAnimationFrame(raf); };
+  }, [idx, open]);
   const finish = () => {
     if (!done.includes(idx)) setDone([...done, idx]);
     if (idx < items.length - 1) setI(idx + 1); else onBack();
   };
   return (
-    <div className={showPdf ? "split-on" : ""}>
+    <div className={open ? "split-on" : ""}>
       <div className="stickybar glass">
         <div className="backbar" style={{ marginBottom: ".6rem" }}>
           <button className="btn btn-sm" onClick={onBack}><Ico n="back" s={16} /> חזרה למסך השבוע</button>
           <span className="sec-head-title">{kind}</span>
-          {pdf && <button className={"btn btn-sm" + (showPdf ? " btn-soft" : "")} onClick={() => setShowPdf(!showPdf)}><Ico n="file" s={15} /> {showPdf ? "הסתר מצגת" : "מצגת מקורית"}</button>}
+          {pane && <button className={"btn btn-sm" + (open ? " btn-soft" : "")} onClick={toggle}><Ico n="book" s={15} /> {open ? "הסתר חומרים" : (pane.pdf ? "מצגת + מני נוטס" : "החומר של מני")}</button>}
         </div>
         <div className="pg-row">
           <div className="chips-row" style={{ flex: 1 }}>
@@ -234,7 +265,7 @@ function Pager({ items, doneKey, kind, L, pdf, onBack }) {
         </div>
       </div>
       <div className="splitgrid">
-        <div key={doneKey + idx} className="enter">
+        <div key={doneKey + idx} className="enter" ref={artRef}>
           {(it.lead || it.analogy) && (
             <div className="card story-card" style={{ overflow: "hidden" }}>
               <div className="story-head">
@@ -263,13 +294,64 @@ function Pager({ items, doneKey, kind, L, pdf, onBack }) {
             </div>
           </article>
         </div>
-        {showPdf && pdf && (
-          <aside className="pdfpane">
-            <div className="pdfhead"><span className="kicker">{L.file}</span><a className="btn btn-sm" href={pdf} target="_blank" rel="noopener"><Ico n="ext" s={14} /> בכרטיסייה חדשה</a></div>
-            <PdfView src={pdf} height="calc(100vh - 230px)" />
-          </aside>
-        )}
+        {open && pane && <StudyPane cfg={pane} idx={idx} syncRef={syncRef} mode={mode} setMode={setMode} linked={linked} setLinked={setLinked} onClose={wide() ? null : toggle} />}
       </div>
+    </div>
+  );
+}
+
+// ---------- tutorial material from the course site (Meni) ----------
+function MeniTutorial({ L, onBack }) {
+  const docs = PS[L.n] || [];
+  const [k, setK] = useStore(`ps:${L.n}`, 0);
+  const cur = docs[Math.min(k, docs.length - 1)];
+  const box = useRef(null);
+  useEffect(() => { if (box.current) box.current.scrollTop = 0; }, [cur]);
+  return (
+    <div>
+      <div className="stickybar glass">
+        <div className="backbar" style={{ marginBottom: ".6rem" }}>
+          <button className="btn btn-sm" onClick={onBack}><Ico n="back" s={16} /> חזרה למסך השבוע</button>
+          <span className="sec-head-title">תרגול · החומר של מני</span>
+        </div>
+        {docs.length > 1 && <div className="tabrow">{docs.map((d, j) => <button key={d} className={"pillbtn" + (j === k ? " on" : "")} onClick={() => setK(j)}><bdi>{meniTitle(d)}</bdi></button>)}</div>}
+      </div>
+      <div className="card topic" style={{ marginBottom: "1rem" }}>
+        <p style={{ margin: 0 }}>זה חומר התרגול מאתר הקורס של מני (bguspl), באנגלית ובמלואו. מצגת התרגול של הסמסטר שלכם עוד לא הועלתה לכאן. כשתעלו אותה, הלשונית הזו תקבל הסבר בעברית לכל שקף ולכל שורת קוד, כמו בתרגול 1.</p>
+      </div>
+      <div className="card ps-reader"><MeniDocs docs={[cur]} scrollRef={box} /></div>
+    </div>
+  );
+}
+
+// ---------- exam archive ----------
+function Archive() {
+  const [pdf, setPdf] = useState(null);
+  return (
+    <div className="enter">
+      <div className="pagehead">
+        <span className="story-ic" style={{ width: 56, height: 56 }}><Ico n="archive" s={28} /></span>
+        <div>
+          <span className="wk-pill">ארכיון</span>
+          <h1 className="h1">מבחני עבר, 2003–2025</h1>
+          <p className="muted" style={{ margin: 0 }}>כל המבחנים והפתרונות מאתר הקורס. לחיצה פותחת את ה-PDF המקורי בכרטיסייה חדשה. מבחני 2024 מפורקים לשאלות עם הסבר בלשונית ״פתרון תרגילים״ של כל הרצאה.</p>
+        </div>
+      </div>
+      <div className="arch-grid">
+        {ARCHIVE.map((y) => (
+          <div key={y.year} className="card arch-card">
+            <div className="arch-year">{y.year}</div>
+            {y.items.map((x) => (
+              <div key={x.label} className="arch-row">
+                <span className="arch-lbl">{x.label}</span>
+                {x.exam ? <a className="btn btn-sm" href={x.exam} target="_blank" rel="noopener"><Ico n="file" s={13} /> מבחן</a> : <span className="btn btn-sm" aria-disabled="true" style={{ opacity: .4 }}>מבחן</span>}
+                {x.sol ? <a className="btn btn-sm btn-soft" href={x.sol} target="_blank" rel="noopener"><Ico n="check" s={13} /> פתרון</a> : <span className="btn btn-sm" aria-disabled="true" style={{ opacity: .4 }}>אין פתרון</span>}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      {pdf && <PagesModal src={pdf} title="" onClose={() => setPdf(null)} />}
     </div>
   );
 }
@@ -332,7 +414,7 @@ function ExamQ({ e, k }) {
           <div className="exam-actions">
             {e.pdf && <button className="btn btn-sm" onClick={() => setPdf([e.pdf, "המבחן המקורי"])}><Ico n="file" s={14} /> המבחן המקורי</button>}
             {e.pdf && e.official && <button className="btn btn-sm" onClick={() => setPdf([e.pdf.replace(".pdf", "-solution.pdf"), "הפתרון הרשמי"])}><Ico n="file" s={14} /> הפתרון הרשמי</button>}
-            {pdf && <PdfModal src={pdf[0]} title={pdf[1]} onClose={() => setPdf(null)} />}
+            {pdf && <PagesModal src={pdf[0]} title={pdf[1]} onClose={() => setPdf(null)} />}
             <span style={{ flex: 1 }} />
             <button className={"btn " + (seen ? "btn-soft" : "btn-primary")} onClick={() => setSeen(!seen)}><Ico n="check" s={16} /> {seen ? "סומן כפתור" : "סמנו שפתרתם"}</button>
           </div>
@@ -407,14 +489,15 @@ function App() {
       <main>
         <div className="topbar">
           <button className="btn btn-sm hamb" onClick={() => setDrawer(true)} aria-label="תפריט"><Ico n="menu" s={18} /></button>
-          <span className="crumb">{L ? `הרצאה ${L.n}` : "המסלול שלי"}</span>
+          <span className="crumb">{L ? `הרצאה ${L.n}` : route.view === "archive" ? "ארכיון מבחנים" : "המסלול שלי"}</span>
           <span style={{ flex: 1 }} />
           <button className="btn btn-sm" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="החלפת מצב תצוגה"><Ico n={theme === "dark" ? "sun" : "moon"} s={16} /></button>
         </div>
-        {!L && <PathView />}
+        {!L && route.view !== "archive" && <PathView />}
         {L && route.tab === "home" && <WeekHome L={L} />}
-        {L && route.tab === "lecture" && <Pager key={"l" + L.n} items={L.topics} doneKey={`lec:${L.n}`} kind={`הרצאה ${L.n}`} L={L} pdf={L.pdf} onBack={back} />}
-        {L && route.tab === "tutorial" && (tut ? <Pager key={"t" + L.n} items={tut.sections} doneKey={`tut:${L.n}`} kind={tut.short} L={{ file: tut.file }} pdf={null} onBack={back} /> : <WeekHome L={L} />)}
+        {route.view === "archive" && <Archive />}
+        {L && route.tab === "lecture" && <Pager key={"l" + L.n} items={L.topics} doneKey={`lec:${L.n}`} kind={`הרצאה ${L.n}`} pane={{ pdf: L.pdf, file: L.file, docs: SYNC[L.n].docs, map: SYNC[L.n].topics }} onBack={back} />}
+        {L && route.tab === "tutorial" && (tut ? <Pager key={"t" + L.n} items={tut.sections} doneKey={`tut:${L.n}`} kind={tut.short} pane={{ docs: PS[L.n], map: null }} onBack={back} /> : <MeniTutorial key={"m" + L.n} L={L} onBack={back} />)}
         {L && route.tab === "lab" && <Lab key={"x" + L.n} L={L} onBack={back} />}
       </main>
       {drawer && (

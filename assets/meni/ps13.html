@@ -1,0 +1,417 @@
+<h1 id="ps13--practical-session-13-persistence-layer">Practical Session 13 - Persistence Layer</h1>
+<ul>
+<li><a href="#practical-session-13---persistence-layer">Practical Session 13 - Persistence Layer</a></li>
+<li><a href="#what-is-persistence-layer">What Is Persistence Layer</a><ul>
+<li><a href="#dto---data-transfer-object">DTO - Data Transfer Object</a></li>
+<li><a href="#dao---data-access-object">DAO - Data Access Object</a></li>
+<li><a href="#repository">Repository</a></li>
+<li><a href="#application-logic">Application logic</a></li>
+</ul>
+</li>
+<li><a href="#supporting-additional-features">Supporting additional features</a><ul>
+<li><a href="#join-query">Join query</a></li>
+<li><a href="#update">Update</a></li>
+</ul>
+</li>
+<li><a href="#orm---object-relational-mapping">ORM - Object Relational Mapping</a><ul>
+<li><a href="#generic-delete">Generic delete</a></li>
+<li><a href="#generic-update">Generic Update</a></li>
+</ul>
+</li>
+</ul>
+<h2 id="ps13--what-is-persistence-layer">What Is Persistence Layer</h2>
+<p>Assume we have an application that is storing and accessing data to/from a DB, as seen in class, if the application accesses the DB directly, each change in the DB structure, table format or application needs will require changes in several parts of the code. Persistence layer is a design pattern for managing the storing and accessing of permanent data. it manages the communication between the application and the DB and creates a separation between the application logic and the DB access which allows for better code stability.</p>
+<p>In order to demonstrate an implementation of the persistence layer design pattern we will review the implementation of the assignment tester as seen in class. Reminder, the assignment tester is a Python application designed to grade students' assignments. it uses a DB with the following tables:</p>
+<ul>
+<li>
+<p><strong>students</strong> which includes the id of the student and its name</p>
+</li>
+<li>
+<p><strong>assignments</strong> which includes the number of the assignment and a string representing the expected output of the <code>run_assignment</code> method of the corresponding assignment</p>
+</li>
+<li>
+<p><strong>grades</strong> which includes the grade of each student on a specific assignment</p>
+</li>
+</ul>
+<p>the implementation of a persistence later revolves around 3 types of objects:</p>
+<ul>
+<li>
+<p>DTO - Data Transfer Object</p>
+</li>
+<li>
+<p>DAO - Data Access Object</p>
+</li>
+<li>
+<p>Repository</p>
+</li>
+</ul>
+<p>*the full working code can be found in the class materials.</p>
+<h3 id="ps13--dto-data-transfer-object">DTO - Data Transfer Object</h3>
+<p>A DTO is an object that represents a record in most cases from a single table. Its variables represent the columns of the table.</p>
+<p>DTOs are passed to and from the persistence layer. When passed from the persistence layer to the application logic, they contain the data retrieved from the database. When passed from the application logic to the persistence layer, they contain the data that should be written to the database.</p>
+<p><strong>DTO naming convention</strong><br />
+The DTO naming convention is that a DTO named 'Abc' represents a table named 'abcs'. we will use this convention in the future to map a DTO object to the table it represents.</p>
+<div class="hl"><pre><span></span><code><span class="c1"># Data Transfer Objects:</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Student</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">id</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">id</span> <span class="o">=</span> <span class="nb">id</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">name</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Assignment</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">num</span><span class="p">,</span> <span class="n">expected_output</span><span class="p">):</span>
+         <span class="bp">self</span><span class="o">.</span><span class="n">num</span> <span class="o">=</span> <span class="n">num</span>
+         <span class="bp">self</span><span class="o">.</span><span class="n">expected_output</span> <span class="o">=</span> <span class="n">expected_output</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Grade</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">student_id</span><span class="p">,</span> <span class="n">assignment_num</span><span class="p">,</span> <span class="n">grade</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">student_id</span> <span class="o">=</span> <span class="n">student_id</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">assignment_num</span> <span class="o">=</span> <span class="n">assignment_num</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">grade</span> <span class="o">=</span> <span class="n">grade</span>
+</code></pre></div>
+
+<h3 id="ps13--dao-data-access-object">DAO - Data Access Object</h3>
+<p>These objects contain methods for retrieving and storing DTOs, In most cases, each DAO is responsible for a single DTO.</p>
+<div class="hl"><pre><span></span><code><span class="c1"># Data Access Objects:</span>
+<span class="c1"># All of these are meant to be singletons</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">_Students</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">conn</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span> <span class="o">=</span> <span class="n">conn</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">insert</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">student</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">               INSERT INTO students (id, name) VALUES (?, ?)</span>
+<span class="s2">            """</span><span class="p">,</span> <span class="p">[</span><span class="n">student</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">student</span><span class="o">.</span><span class="n">name</span><span class="p">])</span>
+     <span class="k">def</span><span class="w"> </span><span class="nf">find</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">student_id</span><span class="p">):</span>
+         <span class="n">c</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+         <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">             SELECT id, name FROM students WHERE id = ?</span>
+<span class="s2">         """</span><span class="p">,</span> <span class="p">[</span><span class="n">student_id</span><span class="p">])</span>
+         <span class="k">return</span> <span class="n">Student</span><span class="p">(</span><span class="o">*</span><span class="n">c</span><span class="o">.</span><span class="n">fetchone</span><span class="p">())</span>
+ <span class="k">class</span><span class="w"> </span><span class="nc">_Assignments</span><span class="p">:</span>
+     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">conn</span><span class="p">):</span>
+         <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span> <span class="o">=</span> <span class="n">conn</span>
+     <span class="k">def</span><span class="w"> </span><span class="nf">insert</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">assignment</span><span class="p">):</span>
+         <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">                 INSERT INTO assignments (num, expected_output) VALUES (?, ?)</span>
+<span class="s2">         """</span><span class="p">,</span> <span class="p">[</span><span class="n">assignment</span><span class="o">.</span><span class="n">num</span><span class="p">,</span> <span class="n">assignment</span><span class="o">.</span><span class="n">expected_output</span><span class="p">])</span>
+     <span class="k">def</span><span class="w"> </span><span class="nf">find</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">num</span><span class="p">):</span>
+         <span class="n">c</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+         <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">                 SELECT num,expected_output FROM assignments WHERE num = ?</span>
+<span class="s2">             """</span><span class="p">,</span> <span class="p">[</span><span class="n">num</span><span class="p">])</span>
+         <span class="k">return</span> <span class="n">Assignment</span><span class="p">(</span><span class="o">*</span><span class="n">c</span><span class="o">.</span><span class="n">fetchone</span><span class="p">())</span>
+ <span class="k">class</span><span class="w"> </span><span class="nc">_Grades</span><span class="p">:</span>
+     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">conn</span><span class="p">):</span>
+         <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span> <span class="o">=</span> <span class="n">conn</span>
+     <span class="k">def</span><span class="w"> </span><span class="nf">insert</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grade</span><span class="p">):</span>
+         <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">             INSERT INTO grades (student_id, assignment_num, grade) VALUES (?, ?, ?)</span>
+<span class="s2">         """</span><span class="p">,</span> <span class="p">[</span><span class="n">grade</span><span class="o">.</span><span class="n">student_id</span><span class="p">,</span> <span class="n">grade</span><span class="o">.</span><span class="n">assignment_num</span><span class="p">,</span> <span class="n">grade</span><span class="o">.</span><span class="n">grade</span><span class="p">])</span>
+     <span class="k">def</span><span class="w"> </span><span class="nf">find_all</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+         <span class="n">c</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+         <span class="nb">all</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">             SELECT student_id, assignment_num, grade FROM grades</span>
+<span class="s2">         """</span><span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+         <span class="k">return</span> <span class="p">[</span><span class="n">Grade</span><span class="p">(</span><span class="o">*</span><span class="n">row</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">all</span><span class="p">]</span>
+</code></pre></div>
+
+<h3 id="ps13--repository">Repository</h3>
+<p>In many cases, DTO and DAOs are not sufficient, since each DAO only knows how to handle a specific DTO, where should we put methods that aren't related to just a single DTO(table)? for example:</p>
+<ul>
+<li>
+<p>create_tables method?</p>
+</li>
+<li>
+<p>queries that span multiple tables (using join)?</p>
+</li>
+</ul>
+<p>which DAO should hold these methods? The answer is in the repository. the repository is similar to a DAO but it manages a group of related DTOs.</p>
+<div class="hl"><pre><span></span><code><span class="c1">#The Repository</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">_Repository</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s1">'grades.db'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">students</span> <span class="o">=</span> <span class="n">_Students</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">assignments</span> <span class="o">=</span> <span class="n">_Assignments</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">grades</span> <span class="o">=</span> <span class="n">_Grades</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_close</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+   <span class="k">def</span><span class="w"> </span><span class="nf">create_tables</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+       <span class="n">_conn</span><span class="o">.</span><span class="n">executescript</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">       CREATE TABLE students (</span>
+<span class="s2">           id      INT         PRIMARY KEY,</span>
+<span class="s2">           name    TEXT        NOT NULL</span>
+<span class="s2">       );</span>
+
+<span class="s2">       CREATE TABLE assignments (</span>
+<span class="s2">           num                 INT     PRIMARY KEY,</span>
+<span class="s2">           expected_output     TEXT    NOT NULL</span>
+<span class="s2">       );</span>
+
+<span class="s2">       CREATE TABLE grades (</span>
+<span class="s2">           student_id      INT     NOT NULL,</span>
+<span class="s2">           assignment_num  INT     NOT NULL,</span>
+<span class="s2">           grade           INT     NOT NULL,</span>
+
+<span class="s2">           FOREIGN KEY(student_id)     REFERENCES students(id),</span>
+<span class="s2">           FOREIGN KEY(assignment_num) REFERENCES assignments(num),</span>
+
+<span class="s2">           PRIMARY KEY (student_id, assignment_num)</span>
+<span class="s2">        );</span>
+<span class="s2">   """</span><span class="p">)</span>
+
+<span class="c1"># the repository singleton</span>
+<span class="n">repo</span> <span class="o">=</span> <span class="n">_Repository</span><span class="p">()</span>
+<span class="n">atexit</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">repo</span><span class="o">.</span><span class="n">_close</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="ps13--application-logic">Application logic</h3>
+<p>using the objects described above, our application logic implementation can be something like this:</p>
+<div class="hl"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">persistence</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">importlib</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">grade</span><span class="p">(</span><span class="n">assignments_dir</span><span class="p">,</span> <span class="n">assignment_num</span><span class="p">):</span>
+    <span class="n">expected_output</span> <span class="o">=</span> <span class="n">repo</span><span class="o">.</span><span class="n">assignments</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">assignment_num</span><span class="p">)</span><span class="o">.</span><span class="n">expected_output</span>
+    <span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'assignments'</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">assignment</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">assignments_dir</span><span class="p">):</span>
+        <span class="p">(</span><span class="n">student_id</span><span class="p">,</span> <span class="n">ext</span><span class="p">)</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">assignment</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">ext</span> <span class="o">==</span> <span class="s2">".py"</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">code</span> <span class="o">=</span> <span class="n">importlib</span><span class="o">.</span><span class="n">import_module</span><span class="p">(</span><span class="n">student_id</span><span class="p">)</span>
+
+        <span class="n">student_grade</span> <span class="o">=</span> <span class="n">Grade</span><span class="p">(</span><span class="n">student_id</span><span class="p">,</span> <span class="n">assignment_num</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">code</span><span class="o">.</span><span class="n">run_assignment</span><span class="p">()</span> <span class="o">==</span> <span class="n">expected_output</span><span class="p">:</span>
+            <span class="n">student_grade</span><span class="o">.</span><span class="n">grade</span> <span class="o">=</span> <span class="mi">100</span>
+
+        <span class="n">repo</span><span class="o">.</span><span class="n">grades</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="n">student_grade</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">print_grades</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s1">'grades:'</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">grade</span> <span class="ow">in</span> <span class="n">repo</span><span class="o">.</span><span class="n">grades</span><span class="o">.</span><span class="n">find_all</span><span class="p">():</span>
+        <span class="n">student</span> <span class="o">=</span> <span class="n">repo</span><span class="o">.</span><span class="n">students</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">grade</span><span class="o">.</span><span class="n">student_id</span><span class="p">)</span>
+
+        <span class="nb">print</span><span class="p">(</span><span class="s1">'grade of student </span><span class="si">{}</span><span class="s1"> on assignment </span><span class="si">{}</span><span class="s1"> is </span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">student</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">grade</span><span class="o">.</span><span class="n">assignment_num</span><span class="p">,</span> <span class="n">grade</span><span class="o">.</span><span class="n">grade</span><span class="p">))</span>
+</code></pre></div>
+
+<h2 id="ps13--supporting-additional-features">Supporting additional features</h2>
+<h3 id="ps13--join-query">Join query</h3>
+<p>looking at the method <code>print_grades</code> at the application logic implementation above, we can see that the method is inefficient. in order to find the name of the student to whom belongs the grade, the method goes over all the students one by one. this could have been prevented if we used a join query to match between the students grade and it's name. but where will we place such a query? the answer is obviously in the repository.</p>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">StudentGradeWithName</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">assignment_num</span><span class="p">,</span> <span class="n">grade</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">name</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">assignment_num</span> <span class="o">=</span> <span class="n">assignment_num</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">grade</span> <span class="o">=</span> <span class="n">grade</span>
+
+<span class="c1">#The Repository</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">_Repository</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+         <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_close</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">create_tables</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_grades_with_names</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">c</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+        <span class="nb">all</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">            SELECT students.name, grades.assignment_num, grades.grade </span>
+<span class="s2">            FROM grades</span>
+<span class="s2">            JOIN students ON grades.student_id = students.student_id</span>
+<span class="s2">        """</span><span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+
+        <span class="k">return</span> <span class="p">[</span><span class="n">StudentGradeWithName</span><span class="p">(</span><span class="o">*</span><span class="n">row</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">all</span><span class="p">]</span>
+
+
+<span class="c1"># the repository singleton</span>
+<span class="n">repo</span> <span class="o">=</span> <span class="n">_Repository</span><span class="p">()</span>
+<span class="n">atexit</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">repo</span><span class="o">.</span><span class="n">_close</span><span class="p">)</span>
+</code></pre></div>
+
+<p>with that addition to the repository our <code>print_grades</code> function can simply be:</p>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">print_grades</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s1">'grades:'</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">studentGradeWithName</span> <span class="ow">in</span> <span class="n">repo</span><span class="o">.</span><span class="n">get_grades_with_names</span><span class="p">():</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">'grade of student </span><span class="si">{}</span><span class="s1"> on assignment </span><span class="si">{}</span><span class="s1"> is </span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">studentGradeWithName</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">studentGradeWithName</span><span class="o">.</span><span class="n">assignment_num</span><span class="p">,</span> <span class="n">studentGradeWithName</span><span class="o">.</span><span class="n">grade</span><span class="p">))</span>
+</code></pre></div>
+
+<h3 id="ps13--update">Update</h3>
+<p>Suppose we want our assignment tester to also support in appeals, we will need a method to update a student's assignment grade. The DAOs we have seen so far only supported 2 functions, insert and find. lets try and add support for the appeals in the _Grades class:</p>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">_Grades</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">conn</span><span class="p">):</span>
+        <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">insert</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grade</span><span class="p">):</span>
+        <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">find_all</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grade</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">               UPDATE grades SET grade=(?) WHERE student_id=(?) AND assignment_num=(?)</span>
+<span class="s2">           """</span><span class="p">,</span> <span class="p">[</span><span class="n">grade</span><span class="o">.</span><span class="n">grade</span><span class="p">,</span> <span class="n">grade</span><span class="o">.</span><span class="n">student_id</span><span class="p">,</span> <span class="n">grade</span><span class="o">.</span><span class="n">assignment_num</span><span class="p">])</span>
+</code></pre></div>
+
+<p>now we have support for appeals, but what if we want to support additional update functions such as update student name (in case of a marriage :))? In class we have seen the ORM and generic DAO classes designed to implement generic DAO methods. lets first revise the ORM and then try and add an update method to the generic DAO class.</p>
+<h2 id="ps13--orm-object-relational-mapping">ORM - Object Relational Mapping</h2>
+<p>The ORM is a method for mapping between a certain DTO object and its related table in a manner that suits any given DTO. reminder, the DTO uses several assumptions in order to function properly:</p>
+<ul>
+<li>
+<p>Each DTO class represents a single table</p>
+</li>
+<li>
+<p>The different DTO classes are obeying a common naming conventions: A DTO class named Foo will represents a table named foos</p>
+</li>
+<li>
+<p>DTO constructor parameters names == DTO fields names == table represented by the DTO column names</p>
+</li>
+</ul>
+<div class="hl"><pre><span></span><code><span class="c1">#file dbtools.py</span>
+
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">orm</span><span class="p">(</span><span class="n">cursor</span><span class="p">,</span> <span class="n">dto_type</span><span class="p">):</span>
+
+
+    <span class="c1">#the following line retrieve the argument names of the constructor</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">getargspec</span><span class="p">(</span><span class="n">dto_type</span><span class="o">.</span><span class="fm">__init__</span><span class="p">)</span><span class="o">.</span><span class="n">args</span>
+
+
+     <span class="c1">#the first argument of the constructor will be 'self', it does not correspond </span>
+     <span class="c1">#to any database field, so we can ignore it.</span>
+     <span class="n">args</span> <span class="o">=</span> <span class="n">args</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>  
+
+
+     <span class="c1">#gets the names of the columns returned in the cursor</span>
+    <span class="n">col_names</span> <span class="o">=</span> <span class="p">[</span><span class="n">column</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">cursor</span><span class="o">.</span><span class="n">description</span><span class="p">]</span>
+
+
+    <span class="c1">#map them into the position of the corresponding constructor argument</span>
+    <span class="n">col_mapping</span> <span class="o">=</span> <span class="p">[</span><span class="n">col_names</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span> <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="n">args</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">row_map</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">col_mapping</span><span class="p">,</span> <span class="n">dto_type</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">cursor</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">row_map</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">col_mapping</span><span class="p">,</span> <span class="n">dto_type</span><span class="p">):</span>
+    <span class="n">ctor_args</span> <span class="o">=</span> <span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="k">for</span> <span class="n">idx</span> <span class="ow">in</span> <span class="n">col_mapping</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">dto_type</span><span class="p">(</span><span class="o">*</span><span class="n">ctor_args</span><span class="p">)</span>
+</code></pre></div>
+
+<p>lets go over the code above line by line to make sure we understand it.</p>
+<ul>
+<li>
+<p>line number 1: using the inspect module, we get the arguments of the constructor of the dto_type received. dto_type is a class type, <strong>init</strong> is the constructor.</p>
+</li>
+<li>
+<p>line number 2: the first argument of the constructor (or any method) is 'self' so we remove it cause it does not represent a column in the table.</p>
+</li>
+<li>
+<p>line number 3: gets the name of the columns from the table th cursor last executed on. reminder, the ORM method will be called after a select has been executed.</p>
+</li>
+<li>
+<p>line number 4: creates an array that at each index i, it will hold j where j is the column number in the table of the ith element in the constructor arguments.</p>
+</li>
+<li>
+<p>line number 5: using the col_mapping created the previous line and the row_map method, it will create a DTO object for each record returned from the select command executed before the ORM method was called.</p>
+</li>
+</ul>
+<p>using the ORM, we can construct a generic DAO:</p>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Dao</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dto_type</span><span class="p">,</span> <span class="n">conn</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span> <span class="o">=</span> <span class="n">conn</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_dto_type</span> <span class="o">=</span> <span class="n">dto_type</span>
+
+        <span class="c1">#dto_type is a class, its __name__ field contains a string representing the name of the class.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_table_name</span> <span class="o">=</span> <span class="n">dto_type</span><span class="o">.</span><span class="vm">__name__</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">+</span> <span class="s1">'s'</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">insert</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dto_instance</span><span class="p">):</span>
+        <span class="n">ins_dict</span> <span class="o">=</span> <span class="nb">vars</span><span class="p">(</span><span class="n">dto_instance</span><span class="p">)</span>
+
+        <span class="n">column_names</span> <span class="o">=</span> <span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ins_dict</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="n">ins_dict</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+        <span class="n">qmarks</span> <span class="o">=</span> <span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="s1">'?'</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">ins_dict</span><span class="p">))</span>
+
+        <span class="n">stmt</span> <span class="o">=</span> <span class="s1">'INSERT INTO </span><span class="si">{}</span><span class="s1"> (</span><span class="si">{}</span><span class="s1">) VALUES (</span><span class="si">{}</span><span class="s1">)'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_table_name</span><span class="p">,</span> <span class="n">column_names</span><span class="p">,</span> <span class="n">qmarks</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">stmt</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">find_all</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">c</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+        <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s1">'SELECT * FROM </span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_table_name</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">orm</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dto_type</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">find</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">keyvals</span><span class="p">):</span>
+        <span class="n">column_names</span> <span class="o">=</span> <span class="n">keyvals</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="n">keyvals</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+
+        <span class="n">stmt</span> <span class="o">=</span> <span class="s1">'SELECT * FROM </span><span class="si">{}</span><span class="s1"> WHERE </span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_table_name</span><span class="p">,</span> <span class="s1">' AND '</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">col</span> <span class="o">+</span> <span class="s1">'\=?'</span> <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">column_names</span><span class="p">]))</span>
+
+        <span class="n">c</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+        <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">stmt</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">orm</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dto_type</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="ps13--generic-delete">Generic delete</h3>
+<p>Now after we have learned about the ORM and generic DAO, we can add more generic methods. before we try to add a generic update, lets start with something simpler and add a generic delete. notice that the SQL delete command has a structure similar to that used in our find method. so adding delete will be just a minor modification to our find method that instead of returning the DTO objects using the ORM, it will simply execute the delete.</p>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Dao</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dto_type</span><span class="p">,</span> <span class="n">conn</span><span class="p">):</span>
+        <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">insert</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dto_instance</span><span class="p">):</span>
+        <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">find_all</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">find</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">keyvals</span><span class="p">):</span>
+        <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">keyvals</span><span class="p">):</span>
+        <span class="n">column_names</span> <span class="o">=</span> <span class="n">keyvals</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="n">keyvals</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+
+        <span class="n">stmt</span> <span class="o">=</span> <span class="s1">'DELETE FROM </span><span class="si">{}</span><span class="s1"> WHERE </span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_table_name</span><span class="p">,</span> <span class="s1">' AND '</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">col</span> <span class="o">+</span> <span class="s1">'\=?'</span> <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">column_names</span><span class="p">]))</span>
+
+        <span class="n">c</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+        <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">stmt</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="ps13--generic-update">Generic Update</h3>
+<p>After we have seen how to add generic delete, lets finally try and add our generic update. in order to add generic update, we must allow for both a number of set values and a complex where condition. that will require us to use two different dictionaries, one containing the set values, and the other the condition.</p>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Dao</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dto_type</span><span class="p">,</span> <span class="n">conn</span><span class="p">):</span>
+        <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">insert</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dto_instance</span><span class="p">):</span>
+        <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">find_all</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">find</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">keyvals</span><span class="p">):</span>
+        <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">keyvals</span><span class="p">):</span>
+        <span class="c1"># see code above...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">set_values</span><span class="p">,</span> <span class="n">cond</span><span class="p">):</span>
+        <span class="n">set_column_names</span> <span class="o">=</span> <span class="n">set_values</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
+        <span class="n">set_params</span> <span class="o">=</span> <span class="n">set_values</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+
+        <span class="n">cond_column_names</span> <span class="o">=</span> <span class="n">cond</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
+        <span class="n">cond_params</span> <span class="o">=</span> <span class="n">cond</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+
+        <span class="n">params</span> <span class="o">=</span> <span class="n">set_params</span> <span class="o">+</span> <span class="n">cond_params</span>
+
+        <span class="n">stmt</span> <span class="o">=</span> <span class="s1">'UPDATE </span><span class="si">{}</span><span class="s1"> SET (</span><span class="si">{}</span><span class="s1">) WHERE (</span><span class="si">{}</span><span class="s1">)'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_table_name</span><span class="p">,</span>
+                                                      <span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="nb">set</span> <span class="o">+</span> <span class="s1">'\=?'</span> <span class="k">for</span> <span class="nb">set</span> <span class="ow">in</span> <span class="n">set_column_names</span><span class="p">]),</span>
+                                                      <span class="s1">' AND '</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">cond</span> <span class="o">+</span> <span class="s1">'\=?'</span> <span class="k">for</span> <span class="n">cond</span> <span class="ow">in</span> <span class="n">cond_column_names</span><span class="p">]))</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">stmt</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
+</code></pre></div>

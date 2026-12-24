@@ -1,0 +1,135 @@
+<h1 id="ps01-makefile--compiling-and-linking-c-program">Compiling and Linking C++ program</h1>
+<h3 id="ps01-makefile--java-vs-c">Java Vs. C++</h3>
+<p>There are several fundamental different between Java and C++ in the compilation process. Make sure that you understand that.</p>
+<h3 id="ps01-makefile--httpuserscscfacukdavemarshallccmodelgif">http://users.cs.cf.ac.uk/Dave.Marshall/C/cmodel.gif</h3>
+<p>(Diagram and explanations by Dave Marshall)</p>
+<h3 id="ps01-makefile--the-preprocessor">The Preprocessor</h3>
+<p>The Preprocessor accepts source code (*.cpp) as input and is responsible for</p>
+<h3 id="ps01-makefile--removing-comments">removing comments</h3>
+<p>interpreting special preprocessor directives denoted by #.</p>
+<h3 id="ps01-makefile--for-example">For example:</h3>
+<p>#include – paste in a named file. Usually used for header files. e.g</p>
+<p>#include <math.h> – paste in the standard library math file.</p>
+<p>#include <stdio.h> – paste in standard library I/O file</p>
+<p>#include "My.h" – paste in the file My.h from the same directory (relative path)</p>
+<p>#include "/user/spl111/Base.h" – paste in a file from absolute path</p>
+<h3 id="ps01-makefile--c-compiler">C++ Compiler</h3>
+<p>The C++ compiler translates source to assembly code. The source code is received from the preprocessor.</p>
+<h3 id="ps01-makefile--assembler">Assembler</h3>
+<p>The assembler creates object code. On a UNIX system you may see files with a <em>.o suffix (</em>.OBJ on MS-DOS) to indicate object code files.</p>
+<h3 id="ps01-makefile--linker">Linker</h3>
+<p>If a source file references a functions defined in another source files the link editor (in short, the linker) combines the code to create an executable file. External Variable references are resolved by the linker as well. The linker also looks for the main() function to mark it as the starting point of the executable.</p>
+<p>The linker combines multiple object files (<em>.o) and libraries (</em>.a) into one executable.</p>
+<h3 id="ps01-makefile--how-c-compilation-process-is-different-from-java">How C++ compilation process is different from Java</h3>
+<p>C/C++ compilation produces machine specific binary files whereas Java compilation produces byte-code that is specific to the Java Virtual Machine.</p>
+<p>Where C++ decides the location of each class member at compile time, Java defers this decision until you attempt to load and run the class.</p>
+<p>To be more technical:</p>
+<p>C++ compiler (by default) will do: pre-compilation, compilation and assembly</p>
+<p>Java compiler (by default) will do: compilation. It has no assembly step, since it is not machine specific.</p>
+<p>C++ linker will link the object files to an executable.</p>
+<p>In Java, linking is done at runtime. Whenever execution of Java bytecode requires the presence of a new class then a class loader is invoked to fetch the class material.</p>
+<p>Compilation.png</p>
+<h3 id="ps01-makefile--compiling-c-and-makefile">Compiling C++ (and makefile)</h3>
+<h3 id="ps01-makefile--manually">Manually</h3>
+<p>After we discussed the compiler and linker, see how they run:</p>
+<p>Open terminal.</p>
+<h3 id="ps01-makefile--go-to-project-root-eg-cd-workspacehelloworld">Go to project root, e.g. cd ~/workspace/HelloWorld</h3>
+<h3 id="ps01-makefile--clean-rm-f-bin">Clean: rm -f bin/*</h3>
+<p>Compile: g++ -g -Wall -Weffc++ -std=c++11 -c -Iinclude -o bin/HelloWorld.o src/HelloWorld.cpp</p>
+<p>Compile: g++ -g -Wall -Weffc++ -std=c++11 -c -Iinclude -o bin/Run.o src/Run.cpp</p>
+<h3 id="ps01-makefile--link-g-o-binhello-binhelloworldo-binruno">Link: g++ -o bin/hello bin/HelloWorld.o bin/Run.o</h3>
+<p>Run: ./bin/hello</p>
+<p>Notice we do not compile a Header file.</p>
+<p>As we can see, If we have 2 code files (.c/.cpp) we can easily do this manually.</p>
+<p>For large a project, this will take a long time.</p>
+<p>g++ parameters</p>
+<p>-o fileName Place output in file fileName. By default is will create a file called: a.out</p>
+<p>-c Compile or assemble the source files, but do not link. The compiler output is an object file corresponding to each source file.</p>
+<p>-Ldir Add directory dir to the list of directories to be searched for -l.</p>
+<p>-llib Use the library named lib when linking. (C++ programs often require g++ -l for successful linking.)</p>
+<p>-O Optimize. Use this to yield optimized code. (for example that runs faster).</p>
+<p>-g Add debug information.</p>
+<p>-W What warning level would you like to receive.</p>
+<h3 id="ps01-makefile--eclipse-compiler">Eclipse compiler</h3>
+<p>If you check your project properties in Eclipse, you can find that the compiler options are: g++ -O0 -g3 -Wall -c -fmessage-length=0</p>
+<h3 id="ps01-makefile--makefiles">Makefiles</h3>
+<p>Makefiles (and the program which uses them) are used to specify dependencies between abstract targets, and what needs to be done to achieve each target. More specifically, a Makefile is a text file containing a description of our targets (the most common case of a target is an object), followed by their dependencies and next by the actions which are necessary to build these targets.</p>
+<p>Target names and dependencies are assumed to be files. Consider a simple target, $T_1$, which depends on $D_1$ and $D_2$ (all of which are files). To build $T_1$, the make utility will work as follows.</p>
+<p>If either $D_1$ or $D_2$ do not exist, build them (recursively).</p>
+<p>Check if both $D_1$ and $D_2$ are up to date. If not, build them recursively.</p>
+<p>Check the date of $T_1$ (the modification time). If $T_1$ is at least as new as BOTH $D_1$ and $D_2$, we are done, as $T_1$ is up to date.</p>
+<p>Otherwise, follow the instructions given to build $T_1$.</p>
+<p>When you will type "make" in your shell, the script will look for a file "makefile" in the same directory and will execute it, using the rules defined in the "makefile" file.</p>
+<p>By default, make will only execute the first target in the makefile. So, make sure the first target will cause a complete build.</p>
+<p>makefile</p>
+<div class="hl"><pre><span></span><code># All Targets
+all: hello
+
+# Tool invocations
+# Executable "hello" depends on the files hello.o and run.o.
+hello: bin/HelloWorld.o bin/Run.o
+    @echo 'Building target: hello'
+    @echo 'Invoking: C++ Linker'
+    g++ -o bin/hello bin/HelloWorld.o bin/Run.o
+    @echo 'Finished building target: hello'
+    @echo ' '
+
+# Depends on the source and header files
+bin/HelloWorld.o: src/HelloWorld.cpp
+    g++ -g -Wall -Weffc++ -std=c++11 -c -Iinclude -o bin/HelloWorld.o src/HelloWorld.cpp
+
+# Depends on the source and header files
+bin/Run.o: src/Run.cpp
+    g++ -g -Wall -Weffc++ -std=c++11 -c -Iinclude -o bin/Run.o src/Run.cpp
+
+#Clean the build directory
+clean:
+    rm -f bin/*
+Tabs in makefile
+</code></pre></div>
+
+<p>Important - the space you see to the left of some lines are tabs, and not space characters.</p>
+<p>There are many cases where you may wish to change compiler options or even compilers when building a piece of software. For example, you may need to specify '-g' to turn on debugging, or '-O2' to add some extra optimization. If those flags are hard-coded as they are in the simple example, then each instance must be edited in the Makefile. There is, however, an easier way to handle this - with variables.</p>
+<p>Traditionally, makefile variables are all upper-case, and are referenced using ${VAR_NAME}. The previous makefile is re-written using variables.</p>
+<p>advanced makefile (not obligatory)</p>
+<div class="hl"><pre><span></span><code># define some Makefile variables for the compiler and compiler flags
+# to use Makefile variables later in the Makefile: $()
+CC = g++
+CFLAGS  = -g -Wall -Weffc++ -std=c++11
+LFLAGS  = -L/usr/lib
+
+# All Targets
+all: hello
+
+# Tool invocations
+# Executable "hello" depends on the files hello.o and run.o.
+hello: bin/HelloWorld.o bin/Run.o
+    @echo 'Building target: hello'
+    @echo 'Invoking: C++ Linker'
+    $(CC) -o bin/hello bin/HelloWorld.o bin/Run.o $(LFLAGS)
+    @echo 'Finished building target: hello'
+    @echo ' '
+
+# Depends on the source and header files
+bin/HelloWorld.o: src/HelloWorld.cpp
+    $(CC) $(CFLAGS) -c -Iinclude -o bin/HelloWorld.o src/HelloWorld.cpp
+
+# Depends on the source and header files
+bin/Run.o: src/Run.cpp
+    $(CC) $(CFLAGS) -c -Iinclude -o bin/Run.o src/Run.cpp
+
+#Clean the build directory
+clean:
+    rm -f bin/*
+Create the above makefile file. Two ways:
+</code></pre></div>
+
+<p>Download the above makefile from here. Right click and "Save Link As…": ~/workspace/HelloWorld/makefile</p>
+<p>pico makefile and copy-paste or write the above makefile. Pay attention to the tabs.</p>
+<h3 id="ps01-makefile--type-make">Type: make</h3>
+<p>(Optionally) type: make clean to delete the executable file and all the object files.</p>
+<h3 id="ps01-makefile--executing-c-programs">Executing C++ programs</h3>
+<p>Type: ./bin/hello (created by the makefile) or ./Debug/hello (created by eclipse)</p>
+<p>Remember: execute the software from a console and from eclipse works slightly deferent. Make sure to run your application through the console.</p>
+<p>As we discussed, C++ compilation produces machine specific binary files. So it can be executed by the operating-system (double-click the file or run from the shell command line). You cannot run the executable on an OS that is not compatible with OS that compiled the code.</p>
+<p>In the same way, Java classes can only be executed by a JVM that is compatible with the Java-Compiler that compiled the code. E.g. you cannot run Java1.5 specific code on Java1.4-JVM.</p>

@@ -8,7 +8,7 @@ r = subprocess.run([esbuild, "src/app.jsx", "--bundle", "--minify", "--format=ii
                    cwd=ROOT, capture_output=True, text=True)
 sys.stdout.write(r.stdout + r.stderr)
 if r.returncode: sys.exit(r.returncode)
-css = "".join(open(os.path.join(ROOT, "src", "styles", f), encoding="utf-8").read() + "\n" for f in ("base.css", "app.css"))
+css = "".join(open(os.path.join(ROOT, "src", "styles", f), encoding="utf-8").read() + "\n" for f in ("base.css", "app.css", "hl.css"))
 js = open(os.path.join(ROOT, "build", "app.js"), encoding="utf-8").read().replace("</script", "<\\/script")
 html = f"""<!DOCTYPE html>
 <html lang="he" dir="rtl" data-theme="light">

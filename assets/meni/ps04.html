@@ -1,0 +1,474 @@
+<h1 id="ps04--practical-session-4-advanced-topics-in-c">Practical Session #4: Advanced Topics in C++</h1>
+<h2 id="ps04--1-goal">1. Goal</h2>
+<p>The goal for this practical session is to explain several key terms in modern C++ (version 11 and later):</p>
+<ul>
+<li>
+<p>Move semantics</p>
+</li>
+<li>
+<p>The <em>auto</em> keyword</p>
+</li>
+<li>
+<p>Smart pointers</p>
+</li>
+</ul>
+<p>We will also discuss:</p>
+<ul>
+<li>
+<p>Public, protected and private inheritance</p>
+</li>
+<li>
+<p>Constructors of derived classes</p>
+</li>
+<li>
+<p>Virtual functions</p>
+</li>
+<li>
+<p>Namespaces</p>
+</li>
+</ul>
+<blockquote>
+<p>Note: Some of the examples in this document follow up on the StringQueueStack example from the previous practical session.</p>
+</blockquote>
+<h2 id="ps04--2-object-lifetime">2. Object Lifetime</h2>
+<p>Every object<sup>†</sup> and reference has a <strong><em>lifetime</em></strong>.  The lifetime is a runtime property (it is the period during which the object exists in the program's memory space).</p>
+<p>The lifetime of an object begins when storage for it is obtained and it gets initialized.</p>
+<p>The lifetime of an object ends when the object is destroyed and the storage it used is freed.</p>
+<p><small><sup>†</sup> In this context the term "object" also refers to a primitive variable.</small></p>
+<h2 id="ps04--3-value-categories">3. Value Categories</h2>
+<p>Every C++ expression has a <strong><em>type</em></strong> and belongs to a <strong><em>value category</em></strong>. These value categories are the basis for the rules that compilers follow for creating, copying and moving temporary objects when evaluating expressions.</p>
+<p>Two such categories are<sup>†</sup>:</p>
+<ol>
+<li>
+<p><strong><em>lvalue</em></strong> - something that can appear in the left side of an assignment expression.</p>
+</li>
+<li>
+<p><strong><em>rvalue</em></strong> - something that can appear <em>only</em> in the right side of an assignment expression. </p>
+</li>
+</ol>
+<p><small><sup>†</sup> These are heuristical definitions (the formal ones are more complex).</small></p>
+<p>Literals (numbers, characters, etc.), for example, are rvalues. You cannot change their values so naturally they cannot appear in the left side of an assignment expression.</p>
+<h2 id="ps04--4-temporary-objects">4. Temporary Objects</h2>
+<p>A <strong><em>temporary object</em></strong> is an object that is created temporarily in order to evaluate some expression. It is an rvalue and it's lifetime usually ends immediately after the expression is evaluated.</p>
+<h5 id="ps04--example">Example</h5>
+<div class="hl"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="c1">// this creates a temporary object</span>
+</code></pre></div>
+
+<p>When the expression <code>x * 2</code> is evaluated (lets call it <code>tmp</code> for the sake of this explanation), a temporary object must be created to hold the result. Another temporary object will be created for <code>tmp + y</code> before it is assigned to <code>z</code>.</p>
+<h5 id="ps04--what-is-wrong-with-temporary-objects">What is wrong with temporary objects?</h5>
+<p>In some cases temporary objects are a mandatory part of the evaluation process of an expression, but in other cases they are not. Creation of unnecessary temporary objects during the evaluation of expressions is a frequent culprit that incur a significant performance penalty (and also memory).</p>
+<h2 id="ps04--5-const-references">5. Const References</h2>
+<p>A common way to avoid the creation of unnecessary temporary objects is by using const references.</p>
+<h5 id="ps04--example-1">Example</h5>
+<p>Consider the following code:</p>
+<div class="hl"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="nf">func3</span><span class="p">(</span><span class="n">MyClass</span><span class="w"> </span><span class="n">x</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="p">...</span>
+<span class="p">}</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">func2</span><span class="p">(</span><span class="n">MyClass</span><span class="w"> </span><span class="n">y</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">y</span><span class="p">.</span><span class="n">someConstMethod</span><span class="p">();</span>
+<span class="w">    </span><span class="n">func1</span><span class="p">(</span><span class="n">y</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">func1</span><span class="p">()</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">func2</span><span class="p">(</span><span class="n">MyClass</span><span class="p">{});</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>The function <code>func2</code> receives <code>y</code>, an object of <code>MyClass</code>, and passes it along to <code>func3</code>. It does not change it at any point (assuming <code>someConstMethod</code> is indeed a const method). </p>
+<p>When <code>func1</code> calls <code>func2</code>, a copy of the object is created (because it is passed by value). Making a copy here is redundant since <code>func2</code> doesn't change <code>y</code>.</p>
+<p>This can be avoided by declaring <code>y</code> as a const reference:</p>
+<div class="hl"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="nf">func2</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">MyClass</span><span class="w"> </span><span class="o">&amp;</span><span class="n">y</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">y</span><span class="p">.</span><span class="n">someConstMethod</span><span class="p">();</span>
+<span class="w">    </span><span class="n">func1</span><span class="p">(</span><span class="n">y</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="ps04--6-move-semantics-and-rvalue-references">6. Move Semantics and rvalue References</h2>
+<p>C++11 introduced the <code>move semantics</code> mechanism to further avoid redundant copying of objects. Using this mechanism, an object (under certain conditions) may take ownership of another object's external resources (such as memory allocation). </p>
+<p>The two main use cases for this are:</p>
+<ol>
+<li>
+<p>Avoiding unnecessary copying of objects, saving both runtime and memory.</p>
+</li>
+<li>
+<p>Safely transferring ownership of resources that cannot be shared (such as certain types of locks and file handles).</p>
+</li>
+</ol>
+<h2 id="ps04--61-rvalue-references">6.1. <strong>rvalue</strong> references</h2>
+<p>To further unleash the potential of <em>move semantics</em>, C++11 also introduced <em>rvalue references</em>. An <em>rvalue reference</em> is a reference to a <em>temporary object</em>. We use double-ampersand to indicate that a variable is an <em>rvalue reference</em>.</p>
+<p>Example:</p>
+<div class="hl"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="nf">func3</span><span class="p">(</span><span class="n">MyClass</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="n">x</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="p">...</span>
+<span class="p">}</span>
+
+<span class="n">MyClass</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+
+<span class="n">func3</span><span class="p">(</span><span class="n">y</span><span class="p">);</span><span class="w"> </span><span class="c1">// compilation error - y is not an rvalue</span>
+<span class="n">func3</span><span class="p">(</span><span class="n">MyClass</span><span class="p">{</span><span class="n">y</span><span class="p">});</span><span class="w"> </span><span class="c1">// this is fine</span>
+</code></pre></div>
+
+<p>The line <code>func3(MyClass{y})</code> is fine because <code>MyClass{y}</code> creates a <em>temporary object</em> using the <em>copy constructor</em>.</p>
+<h2 id="ps04--62-converting-lvalue-to-rvalue">6.2. Converting <em>lvalue</em> to <em>rvalue</em></h2>
+<p>It is possible to convert an <em>lvalue</em> to an <em>rvalue</em> by using <code>std::move</code>.</p>
+<p>In fact, <code>std::move</code> doesn't actually move anything (it is technically a function but is considered a cast).</p>
+<p>By converting it's argument to an <em>rvalue</em>, <code>std::move</code> allows the compiler to perform optimizations that are not allowed for an <em>lvalue</em> at the cost of invalidating the argument after finishing the evaluation of the expression it is in.</p>
+<h5 id="ps04--example-2">Example</h5>
+<div class="hl"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="nf">func1</span><span class="p">(</span><span class="n">MyClass</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span>
+<span class="p">{</span>
+<span class="w">    </span><span class="p">...</span>
+<span class="p">}</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">func2</span><span class="p">(</span><span class="n">MyClass</span><span class="w"> </span><span class="n">y</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">func1</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">y</span><span class="p">));</span>
+<span class="w">    </span><span class="n">MyClass</span><span class="w"> </span><span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="c1">// this compiles but is a bug!</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>The expression <code>MyClass z = y</code> above will compile but <strong>is a bug</strong> since the <code>y</code> has been invalidated by <code>std::move</code>.</p>
+<h2 id="ps04--7-the-rule-of-5">7. The Rule of 5</h2>
+<p>As mentioned above,  C++ may create unnecessary temporary objects which may incur a significant performance (and sometimes also memory) penalty.</p>
+<p>One way of eliminating (or at least mitigating) this is to employ the "rule of 5" heuristic, which is "the rule of 3" plus 2 more special methods: the <em>move constructor</em> and the <em>move assignment operator</em>.</p>
+<blockquote>
+<p>Note: both the <em>move constructor</em> and the <em>move assignment operator</em> should never throw exceptions since this may leave objects in an invalid state.</p>
+</blockquote>
+<h3 id="ps04--71-the-move-constructor">7.1. The Move Constructor</h3>
+<p>A <em>move constructor</em> is a constructor who's first parameter is an <em>rvalue reference</em> of the same class (a regular or a const reference) and either accepts no arguments or has default values for all it's other arguments.</p>
+<p>A <em>move constructor</em> "steals" the resources of the object it is given as an argument rather than make copies of them, but leaves the other object in some valid state that will ensure that when the other object is destroyed it will not attempt to free it's resources.</p>
+<p>If a class has no explicitly defined copy and move constructors, no copy and move assignment operators and no destructor (all of which must not exist), the compiler will automatically generate a default <em>move constructor</em> for it that receives a normal (non-const) reference to an <em>rvalue</em>.</p>
+<p>Example: </p>
+<div class="hl"><pre><span></span><code><span class="n">StringQueueStack</span><span class="o">::</span><span class="n">StringQueueStack</span><span class="p">(</span><span class="n">StringQueueStack</span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">other</span><span class="p">)</span><span class="w"> </span><span class="k">noexcept</span>
+<span class="w">    </span><span class="o">:</span><span class="w"> </span><span class="n">first</span><span class="p">{</span><span class="n">other</span><span class="p">.</span><span class="n">first</span><span class="p">},</span><span class="w"> </span><span class="n">last</span><span class="p">{</span><span class="n">other</span><span class="p">.</span><span class="n">last</span><span class="p">}</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">other</span><span class="p">.</span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span>
+<span class="w">    </span><span class="n">other</span><span class="p">.</span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Notice that we assign <code>nullptr</code> to <code>other.first</code> and <code>other.last</code> since <code>other</code> does not own these resources anymore (for example, we do not want it to free the memory when it gets destroyed).</p>
+<h3 id="ps04--72-move-assignment-operator">7.2. Move Assignment Operator</h3>
+<p>The <em>move assignment operator</em> is called when an object appears on the left side of an assignment expression and on the right side of the assignment operation there is an <em>rvalue</em> of the same type (or an implicitly-convertible type).</p>
+<p>Similarly to <em>move constructor</em>, the <em>move assignment operator</em> typically "steals" the resources of the other object.</p>
+<p>If a class has no explicitly defined copy and move constructors, no copy and move assignment operators and no destructor (all of which must not exist), the compiler will automatically generate a default <em>move assignment operator</em> for it that receives a normal (non-const) reference to an <em>rvalue</em>.</p>
+<p>Example: </p>
+<div class="hl"><pre><span></span><code><span class="n">StringQueueStack</span><span class="o">&amp;</span><span class="w"> </span><span class="n">StringQueueStack</span><span class="o">::</span><span class="k">operator</span><span class="o">=</span><span class="p">(</span><span class="n">StringQueueStack</span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">other</span><span class="p">)</span><span class="w"> </span><span class="k">noexcept</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">clear</span><span class="p">();</span>
+<span class="w">    </span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">other</span><span class="p">.</span><span class="n">first</span><span class="p">;</span>
+<span class="w">    </span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">other</span><span class="p">.</span><span class="n">last</span><span class="p">;</span>
+<span class="w">    </span><span class="n">other</span><span class="p">.</span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span>
+<span class="w">    </span><span class="n">other</span><span class="p">.</span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Again, we assign <code>nullptr</code> to <code>other.first</code> and <code>other.last</code> since <code>other</code> does not own these resources anymore.</p>
+<h2 id="ps04--8-temporary-object-lifetime-extension-advanced">8. Temporary Object Lifetime Extension (advanced<sup>†</sup>)</h2>
+<p><sup>†</sup> This is an advanced topic. It is not mandatory for this course.</p>
+<p>References to variables can be also be declared as any other variables. When a reference to a temporary object is declared, the temporary object's lifetime is extended to the reference's lifetime (making the temporary object "not so temporary"...).</p>
+<p>There are 2 types of references to an <em>rvalue</em> that are allowed:</p>
+<ol>
+<li>
+<p>A const reference</p>
+</li>
+<li>
+<p>An rvalue reference</p>
+</li>
+</ol>
+<h5 id="ps04--examples">Examples</h5>
+<h6 id="ps04--const-value-reference-for-an-object">Const value reference for an object</h6>
+<div class="hl"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">MyClass</span><span class="o">&amp;</span><span class="w"> </span><span class="n">tmp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MyClass</span><span class="p">{};</span>
+<span class="n">MyClass</span><span class="o">*</span><span class="w"> </span><span class="n">ref</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">const_cast</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">*&gt;</span><span class="p">(</span><span class="o">&amp;</span><span class="n">tmp</span><span class="p">);</span>
+</code></pre></div>
+
+<blockquote>
+<p>Note: this is bad practice (because of the <em>const cast</em>), but will work.</p>
+</blockquote>
+<h6 id="ps04--rvalue-reference-for-an-object">rvalue reference for an object</h6>
+<div class="hl"><pre><span></span><code><span class="n">MyClass</span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">tmp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MyClass</span><span class="p">{};</span>
+<span class="n">MyClass</span><span class="o">*</span><span class="w"> </span><span class="n">ref</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">tmp</span><span class="p">;</span>
+</code></pre></div>
+
+<h6 id="ps04--with-primitives">With primitives</h6>
+<div class="hl"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="o">&amp;</span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="c1">// y is a reference to x</span>
+<span class="kt">int</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">int</span><span class="p">(</span><span class="n">y</span><span class="p">);</span><span class="w"> </span><span class="c1">// z is a reference to a temporary variable created by the casting</span>
+<span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="c1">// changing y will change x</span>
+<span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="c1">// changing z will not change y</span>
+<span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"x = "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" y = "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" z = "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">z</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+</code></pre></div>
+
+<p>Output:</p>
+<div class="hl"><pre><span></span><code>x = 2 y = 2 z = 3
+</code></pre></div>
+
+<blockquote>
+<p>Note: a expression such as <code>int &amp;&amp;z = y</code> will not compile since y is not a temporary variable</p>
+</blockquote>
+<p>In this example, the lifetime of the temporary object created by casting <code>y</code> to an <code>int</code> has been extended. If it was not so, the expression <code>z = 3</code> might have caused a <em>memory access violation</em> (a.k.a. <em>segmentation fault</em>).</p>
+<blockquote>
+<p>Note: casting <code>y</code> to an <code>int</code> creates a temporary object here even though <code>y</code> is already an <code>int</code>. In other circumstance this might be automatically removed by compiler optimization.</p>
+</blockquote>
+<h2 id="ps04--9-placeholder-type-specifier-the-auto-keyword">9. Placeholder Type Specifier (the <em>auto</em> keyword)</h2>
+<p>Another mechanism introduced in C++11 is the <em>placeholder type specifier</em> - the <code>auto</code> keyword.</p>
+<p>The <code>auto</code> keyword may (sometimes) used in variable / function declarations instead of an explicit type specifier in order to automatically deduce the type from the variable initializer / function return value.</p>
+<p>Using <code>auto</code> where applicable is generally considered a recommended practice for reason of usability and robustness (it reduces the chance of typos for example), performance (no conversions are guaranteed when using it) and other reasons.</p>
+<p>You can force it to be reference / pointer and/or const by declaring with <code>auto&amp;</code> / <code>auto*</code> and/or <code>const auto</code>.</p>
+<p>Example:</p>
+<div class="hl"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="w"> </span><span class="n">list1</span><span class="p">;</span><span class="w"> </span><span class="c1">// list1 is a vector</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">list2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="p">{};</span><span class="w"> </span><span class="c1">// list2 is a pointer to a vector</span>
+
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">item</span><span class="o">:</span><span class="w"> </span><span class="n">list1</span><span class="p">)</span><span class="w"> </span><span class="c1">// item is a const reference to MyClass</span>
+<span class="w">    </span><span class="n">item</span><span class="p">.</span><span class="n">doSomething</span><span class="p">();</span>
+</code></pre></div>
+
+<blockquote>
+<p>Note: the <code>auto</code> type specifier can <em>almost always</em> be replaced by an explicit type specifier (except in some very esoteric scenarios).</p>
+</blockquote>
+<h2 id="ps04--10-smart-pointers">10. Smart Pointers</h2>
+<p>In modern C++ programming, the Standard Library includes <em>smart pointers</em>. These are class templates that  contain a pointer and provide a limited garbage collecting facility, <em>with little to no overhead</em> over built-in pointers, by automatically deleting the pointer when it is no longer needed.</p>
+<p>There are currently 3 types of smart pointers:</p>
+<ol>
+<li>
+<p>Shared pointers</p>
+</li>
+<li>
+<p>Unique pointers</p>
+</li>
+<li>
+<p>Weak pointers</p>
+</li>
+</ol>
+<h3 id="ps04--101-shared-pointers">10.1. Shared Pointers</h3>
+<p>A <em>shared pointer</em> is a smart pointer that  designed for scenarios in which more than one owner might need to manage the lifetime of an object.  It uses a <em>reference count control block</em> to designate when the pointer can be deleted. </p>
+<p>Whenever a new object is created from the shared pointer (as a result of it being copied, passed by value or assigned) the reference is incremented. When any of these objects gets destroyed the reference count is decremented. When the reference count reaches zero, the underlying pointer and the control block are deleted.</p>
+<h5 id="ps04--example-3">Example</h5>
+<div class="hl"><pre><span></span><code><span class="k">auto</span><span class="w"> </span><span class="n">sp1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">MyClass</span><span class="p">());</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">sp2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">MyClass</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">));</span>
+
+<span class="n">sp2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sp1</span><span class="p">;</span>
+</code></pre></div>
+
+<p>The expression <code>sp2 = sp1</code> will also have 2 consequences:</p>
+<ol>
+<li>
+<p>The current pointer <code>sp2</code> stores will be deleted.</p>
+</li>
+<li>
+<p>The pointer <code>sp1</code> stores will be copied to <code>sp2</code>, making both <code>sp1</code> and <code>sp2</code> owners and the reference count will increase to 2.</p>
+</li>
+</ol>
+<h3 id="ps04--102-unique-pointers">10.2. Unique Pointers</h3>
+<p>A <em>unique pointer</em> allows exactly one owner of the underlying pointer. It can be moved to a new owner, but not copied or shared.</p>
+<blockquote>
+<p>Note: <em>unique pointers</em> replaces the older (now deprecated) <em>auto pointers</em>.</p>
+</blockquote>
+<h5 id="ps04--example-4">Example</h5>
+<div class="hl"><pre><span></span><code><span class="k">auto</span><span class="w"> </span><span class="n">up1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">unique_ptr</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">MyClass</span><span class="p">());</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">up2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">unique_ptr</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">MyClass</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">));</span>
+
+<span class="n">up2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">up1</span><span class="p">;</span>
+</code></pre></div>
+
+<p>The expression <code>up2 = up1</code> has two consequences:</p>
+<ol>
+<li>
+<p>The current pointer <code>up2</code> stores will be deleted.</p>
+</li>
+<li>
+<p>The pointer <code>up1</code> stores will be transferred to the variable <code>up2</code> (resetting <code>up1</code> to an empty state).</p>
+</li>
+</ol>
+<h3 id="ps04--103-weak-pointers-advanced">10.3. Weak Pointers (advanced<sup>†</sup>)</h3>
+<p><sup>†</sup> This is an advanced topic. It is not mandatory for this course.</p>
+<p>This type of pointers are used in conjunction with <em>shared pointers</em>. They are intended for situations when we need access to shared pointer without increasing the reference count and the state of the pointer might have been changed elsewhere (i.e. the reference count reached zero and it was deleted). A common scenario for this is when implementing a memory cache.</p>
+<p>You can query the state of the shared pointer by using the weak pointer's <code>expired()</code> method. If you want to access the resource itself you must create a shared pointer from the weak pointer by using the <code>lock()</code> method.</p>
+<h5 id="ps04--example-5">Example</h5>
+<div class="hl"><pre><span></span><code><span class="k">auto</span><span class="w"> </span><span class="n">sp1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">make_shared</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="p">();</span>
+<span class="n">std</span><span class="o">::</span><span class="n">weak_ptr</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="w"> </span><span class="n">wp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sp</span><span class="p">;</span><span class="w"> </span><span class="c1">// implicit cast </span>
+
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">wp</span><span class="p">.</span><span class="n">expired</span><span class="p">())</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"object expired"</span><span class="p">;</span>
+
+<span class="k">auto</span><span class="w"> </span><span class="n">sp2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">wp</span><span class="p">.</span><span class="n">lock</span><span class="p">();</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sp2</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">false</span><span class="p">)</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"object expired"</span><span class="p">;</span>
+<span class="k">else</span>
+<span class="w">    </span><span class="c1">// you can use sp2 to access the resource</span>
+</code></pre></div>
+
+<h3 id="ps04--104-creation-of-smart-pointers">10.4. Creation of Smart Pointers</h3>
+<p>It is better (for reasons that are beyond the scope of this lesson) to use <code>std:make_shared</code> and <code>std::make_unique</code> to create a smart pointer. These functions call the constructor that matches their argument list to create the object.</p>
+<h5 id="ps04--example-6">Example</h5>
+<p>Instead of the following code:</p>
+<div class="hl"><pre><span></span><code><span class="k">auto</span><span class="w"> </span><span class="n">sp1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">MyClass</span><span class="p">());</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">sp2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">MyClass</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">));</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">up1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">unique_ptr</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">MyClass</span><span class="p">());</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">up2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">unique_ptr</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">MyClass</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">));</span>
+</code></pre></div>
+
+<p>Do this:</p>
+<div class="hl"><pre><span></span><code><span class="k">auto</span><span class="w"> </span><span class="n">sp1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">make_shared</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="p">();</span><span class="w"> </span><span class="c1">// calls the default constructor</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">sp2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">make_shared</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span><span class="w"> </span><span class="c1">// calls a constructor with 2 arguments</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">up1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">make_unique</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="p">();</span><span class="w"> </span><span class="c1">// calls the default constructor</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">up2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">make_unique</span><span class="o">&lt;</span><span class="n">MyClass</span><span class="o">&gt;</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span><span class="w"> </span><span class="c1">// calls a constructor with 2 arguments</span>
+</code></pre></div>
+
+<h2 id="ps04--11-inheritance-in-c">11. Inheritance in C++</h2>
+<p><em>Inheritance</em> is a mechanism for reusing and extending existing classes without modifying them by creating hierarchical relationships between them. </p>
+<p>When a class inherits from another class it is said to be <em>derived</em> from it (it is a <em>derived class</em> or a <em>subclass</em>). When a class is inherited from, it is said to be the <em>base class</em> (or a <em>superclass</em>). </p>
+<p>We say there is an "is-a" relationship between the derived and base classes. In the example below this relationship is illustrated as follows: a Student <strong>is a</strong> Person.</p>
+<p>A <em>derived class</em> inherits the members of a <em>base class</em>. The access modifier of the <em>base class</em> members in the derived class depends on the <em>access specifier</em> of the inheritance. In C++ there are 3 possible <em>access specifiers</em> of inheritance:</p>
+<ol>
+<li>
+<p><strong><em>Public inheritance</em></strong> - members of the base class keep their original access specifiers (<em>public</em> stays public, <em>protected</em> stays protected) except <em>private</em> members which become inaccessible.</p>
+</li>
+<li>
+<p><strong><em>Protected inheritance</em></strong> - members that have <em>public</em> access in the base class become protected. <em>Protected</em> stays protected. <em>Private</em> members are inaccessible.</p>
+</li>
+<li>
+<p><strong><em>Private inhertiance</em></strong> - members that have <em>public</em> and <em>protected</em> access in the base class become private. <em>Private</em> members are inaccessible.</p>
+</li>
+</ol>
+<blockquote>
+<p>Note: public inheritance is the most common. Protected and private inheritance are rarely used as in most cases a better strategy is object <em>composition</em>. </p>
+</blockquote>
+<h3 id="ps04--111-constructors-in-derived-classes">11.1. Constructors in Derived Classes</h3>
+<p>When a derived class is initialized (using a constructor), the constructor of the base class is called first of all - either explicitly (as in the example below) or implicitly, in which case the default constructor is called. </p>
+<p>Compilation will fail if no constructor is explicitly called and the base class has no default constructor or the default constructor is declared <em>private</em>.</p>
+<h5 id="ps04--example-7">Example</h5>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Person</span>
+<span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="n">Person</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">_name</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">name</span><span class="p">{</span><span class="n">_name</span><span class="p">}</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">getName</span><span class="p">();</span>
+
+<span class="k">protected</span><span class="o">:</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">name</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Student</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">Person</span>
+<span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="n">Student</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">_name</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Person</span><span class="p">{</span><span class="n">name</span><span class="p">}</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">doHomework</span><span class="p">();</span>
+<span class="p">};</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">Student::doHomework</span><span class="p">()</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" is doing homework"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="ps04--112-virtual-functions">11.2. Virtual Functions</h3>
+<p>As mentioned earlier, there is an "<strong>is-a</strong>" relationship between a derived class and it's base class, it therefore makes perfect sense that a reference or pointer to the base class can be used with an object of the derived class.</p>
+<h5 id="ps04--example-8">Example</h5>
+<div class="hl"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="nf">DriveToSchool</span><span class="p">(</span><span class="n">Person</span><span class="w"> </span><span class="o">&amp;</span><span class="n">person</span><span class="p">)</span><span class="w"> </span>
+<span class="p">{</span><span class="w"> </span>
+<span class="w">    </span><span class="n">person</span><span class="p">.</span><span class="n">OpenGate</span><span class="p">();</span>
+<span class="p">}</span>
+
+<span class="n">Student</span><span class="w"> </span><span class="n">student</span><span class="p">{};</span>
+
+<span class="n">Walk</span><span class="p">(</span><span class="n">student</span><span class="p">);</span>
+</code></pre></div>
+
+<p>If a (non-virtual) method of the base class is overridden in a derived class and we call this method using a reference or pointer to the base class, the method of the base class will be called - not the derived class's method, which is usually not the desired behavior. This is called <em>compile time (early) binding</em>.</p>
+<p>The solution for this is a <em>virtual function</em>. A virtual function is a method in the base class that we expect to redefine in derived classes. When you call a virtual function the "correct" method (i.e. the method of the actual class of the object) will automatically be called according to the type of the reference or pointer at runtime and not according to the type in the declaration. This is called <em>runtime (late) binding</em>.</p>
+<p>When <em>overriding</em> a virtual function we use the <code>override</code> keyword in the method declaration (there is no need to repeat the <code>virtual</code> keyword though since it is implied by the <code>override</code> keyword).</p>
+<h5 id="ps04--example-9">Example</h5>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Person</span>
+<span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="n">Person</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">_name</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">name</span><span class="p">{</span><span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">_name</span><span class="p">)}</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">doSomething</span><span class="p">();</span>
+<span class="p">};</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Student</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">Person</span>
+<span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="n">Student</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">_name</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Person</span><span class="p">{</span><span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">_name</span><span class="p">)}</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">doSomething</span><span class="p">()</span><span class="w"> </span><span class="k">override</span><span class="p">;</span>
+<span class="p">};</span>
+</code></pre></div>
+
+<h5 id="ps04--rules-of-virtual-functions">Rules of virtual functions</h5>
+<ol>
+<li>
+<p>Virtual functions cannot be static.</p>
+</li>
+<li>
+<p>The prototype of a virtual function must be the same in the base and derived classes.</p>
+</li>
+<li>
+<p>If a virtual function is not overridden in the derived class, the method of the base class will be automatically called instead.</p>
+</li>
+<li>
+<p>Constructors cannot be defined as virtual.</p>
+</li>
+</ol>
+<h4 id="ps04--1121-the-virtual-destructor">11.2.1. The Virtual Destructor</h4>
+<p>Virtual destructors are particularly important  because if an object of a derived class is deleted using a pointer of a base class the result is undefined and almost always a bug. To address this, destructors should always be declared as virtual if a class is inherited from (as a guideline, any time you have a virtual function in a class, you should immediately add a virtual destructor - even if it does nothing).</p>
+<h5 id="ps04--example-10">Example</h5>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MyClass</span>
+<span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="n">doSomething</span><span class="p">();</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="o">~</span><span class="n">MyClass</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">default</span><span class="p">;</span><span class="w"> </span><span class="c1">// a default destructor defined as virtual</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h4 id="ps04--1122-pure-virtual-functions-and-abstract-classes">11.2.2. Pure Virtual Functions and Abstract Classes</h4>
+<p>A <em>virtual function</em> can be declared as <em>pure virtual</em> by appending <code>= 0</code> in the function declaration. In which case it is not defined (implemented) at the class where it is declared and it is not possible to create an instance (a variable) of this class. </p>
+<p>An instance of a class can only be created if all virtual functions are implemented either by the derived class or by an ancestor (i.e. the base class or the base class's base class, etc.). A class that cannot be instantiated due to this reason is called an <em>abstract class</em> (it is similar to a Java <em>interface</em> or <em>abstract class</em>) .</p>
+<h5 id="ps04--example-11">Example</h5>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MyClass</span>
+<span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="n">doSomething</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="c1">// pure virtual function =&gt; the class is abstract</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="ps04--12-c-namespaces">12. C++ Namespaces</h2>
+<p>A <em>namespace</em> is a declarative region that provides an artificial scope to identifiers (type names, variables, functions, classes, etc.) declared within it. It is somewhat similar to Java packages although it is not derived from the directory structure but is declared explicitly.</p>
+<p><em>Namespaces</em> are used to organize code into logical groups and to prevent name collisions that may occur (mostly) when a program includes different libraries written by different parties.</p>
+<p>A <em>namespace</em> is declared using the <code>namespace</code> keyword and must be declared in the <em>global scope</em> or within other namespaces. To access identifiers that is within a namespace from outside the namespace, you must use the <em>scope resolution operator</em> (::) or with the <code>using</code> keyword.</p>
+<h5 id="ps04--example-12">Example</h5>
+<div class="hl"><pre><span></span><code><span class="k">namespace</span><span class="w"> </span><span class="nn">mine</span>
+<span class="p">{</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">MyStruct</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+<span class="p">};</span>
+<span class="p">}</span><span class="w"> </span><span class="c1">// end of namespace "mine"</span>
+
+<span class="k">namespace</span><span class="w"> </span><span class="nn">your</span>
+<span class="p">{</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">MyStruct</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+<span class="p">};</span>
+<span class="p">}</span><span class="w"> </span><span class="c1">// end of namespace "your"</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="n">main</span><span class="p">()</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">mine</span><span class="o">::</span><span class="n">MyStruct</span><span class="w"> </span><span class="n">myMyStruct</span><span class="p">{};</span>
+<span class="w">    </span><span class="n">your</span><span class="o">::</span><span class="n">MyStruct</span><span class="w"> </span><span class="n">yourMyStruct</span><span class="p">{};</span>
+
+<span class="w">    </span><span class="n">myMyStruct</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">yourMyStruct</span><span class="p">.</span><span class="n">y</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">mine</span><span class="p">;</span>
+<span class="w">    </span><span class="n">MyStruct</span><span class="w"> </span><span class="n">myMyStruct2</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">your</span><span class="p">;</span>
+<span class="w">    </span><span class="n">MyStruct</span><span class="w"> </span><span class="n">bad</span><span class="p">;</span><span class="w"> </span><span class="c1">// error "ambiguous reference"!</span>
+
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>

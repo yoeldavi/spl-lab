@@ -1,0 +1,410 @@
+<h1 id="cpp-oop--inheritance-polymorphism-and-the-object-memory-model"><strong>Inheritance, Polymorphism and the Object Memory Model</strong></h1>
+<p>In this lecture, we describe how objects are stored in memory at runtime. The way objects are stored in memory is enforced partially by the compiler, in the way operations such as access to a member of an object are compiled, and partially at runtime, in the implementation of operations such as new and delete. We will take C++ as an example for the discussion; most of the principles remain unchanged for similar object-oriented languages such as Java.</p>
+<p>In C++, an object is implemented at runtime as a region of storage (a contiguous block of memory) with associated semantics. The term object refers to an instance of a class. A class defines the characteristics of its instances in terms of members: data members (state) and member functions (methods). The class defines the memory layout of all the objects that belong to that class. Each object of the class that is created is allocated a copy of all the class data members, except for those declared as static. In contrast to the data members which is distinct for each object of a class, all objects of a particular class share the member functions (methods) for that class. That is, the code for the function is stored only once in memory for each class.</p>
+<h2 id="cpp-oop--how-objects-are-stored-in-memory"><strong>How Objects are Stored in Memory</strong></h2>
+<p>We distinguish between object values and object references. The simplest way to implement object references is as a pointer to an object value. Object values are implemented as a contiguous block of memory, where each field (data member) is stored in sequence. For example, the memory layout of the object defined as:</p>
+<div class="hl"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">A</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">c1</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">l</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">c2</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">short</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">c3</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">c4</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">c5</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">c6</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="n">f</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">cstr</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span>
+<span class="p">};</span>
+</code></pre></div>
+
+<p>will appear in memory as follows:</p>
+<p><img loading="lazy" alt="image" src="assets/meni/img/memory-layout-1.png" /></p>
+<p>Each primitive type is encoded in a fixed amount of memory. For example, an int value is generally encoded in 4 bytes, a char in 1 byte, a double in 8 bytes etc. The sizeof operator of the compiler can be used to find out what is the size used by a given type. sizeof is computed at compile-time (it is not a function - it is an operator). sizeof can also return the size allocated for object data-types. For example, sizeof(A) will return 20 (5 words of 4 bytes).</p>
+<h3 id="cpp-oop--field-alignment"><strong>Field Alignment</strong></h3>
+<p>Notice the unused space before s, n2 and f. In a class (or a struct), each primitive type T is aligned to the smaller of 4 bytes and sizeof(T).</p>
+<p>The reason for aligning fields within the memory is that it makes accessing the data fields much easier. Each field is known to the compiler by its datatype (which determines its size in memory) and its offset within the object.</p>
+<p>For example the following program:</p>
+<div class="hl"><pre><span></span><code><span class="k">template</span><span class="w"> </span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">T</span><span class="o">&gt;</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">printFieldInfo</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">A</span><span class="w"> </span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">T</span><span class="o">&amp;</span><span class="w"> </span><span class="n">field</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" size: "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">field</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">", address: "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="n">field</span><span class="w"> </span>
+<span class="w">        </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">", offset: "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="kt">int</span><span class="p">(</span><span class="o">&amp;</span><span class="n">field</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="kt">int</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="n">main</span><span class="p">()</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">A</span><span class="w"> </span><span class="n">a</span><span class="p">{};</span>
+
+<span class="w">    </span><span class="n">printFieldInfo</span><span class="p">(</span><span class="s">"a.c1"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">c1</span><span class="p">);</span>
+<span class="w">    </span><span class="n">printFieldInfo</span><span class="p">(</span><span class="s">"a.l"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">l</span><span class="p">);</span>
+<span class="w">    </span><span class="n">printFieldInfo</span><span class="p">(</span><span class="s">"a.c2"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">c2</span><span class="p">);</span>
+<span class="w">    </span><span class="n">printFieldInfo</span><span class="p">(</span><span class="s">"a.s"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">s</span><span class="p">);</span>
+<span class="w">    </span><span class="n">printFieldInfo</span><span class="p">(</span><span class="s">"a.c3"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">c3</span><span class="p">);</span>
+<span class="w">    </span><span class="n">printFieldInfo</span><span class="p">(</span><span class="s">"a.n"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">n</span><span class="p">);</span>
+<span class="w">    </span><span class="n">printFieldInfo</span><span class="p">(</span><span class="s">"a.c4"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">c4</span><span class="p">);</span>
+<span class="w">    </span><span class="n">printFieldInfo</span><span class="p">(</span><span class="s">"a.c5"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">c5</span><span class="p">);</span>
+<span class="w">    </span><span class="n">printFieldInfo</span><span class="p">(</span><span class="s">"a.c6"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">c6</span><span class="p">);</span>
+<span class="w">    </span><span class="n">printFieldInfo</span><span class="p">(</span><span class="s">"a.f"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">f</span><span class="p">);</span>
+<span class="w">    </span><span class="n">printFieldInfo</span><span class="p">(</span><span class="s">"a.cstr"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">cstr</span><span class="p">);</span>
+
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Produces this output:</p>
+<div class="hl"><pre><span></span><code>a.c1 size: 1, address: 003CFCD8, offset: 0
+a.l size: 4, address: 003CFCDC, offset: 4
+a.c2 size: 1, address: 003CFCE0, offset: 8
+a.s size: 2, address: 003CFCE2, offset: 10
+a.c3 size: 1, address: 003CFCE4, offset: 12
+a.n size: 4, address: 003CFCE8, offset: 16
+a.c4 size: 1, address: 003CFCEC, offset: 20
+a.c5 size: 1, address: 003CFCED, offset: 21
+a.c6 size: 1, address: 003CFCEE, offset: 22
+a.f size: 4, address: 003CFCF0, offset: 24
+a.cstr size: 4, address: 003CFCF4, offset: 28
+</code></pre></div>
+
+<h3 id="cpp-oop--memory-layout-of-arrays"><strong>Memory Layout of Arrays</strong></h3>
+<p>While each field is aligned on a word boundary, arrays are generally "packed": the elements of the array are represented one after the other, consecutively, with no holes, as is shown for the array d of 4 char values.</p>
+<h3 id="cpp-oop--memory-layout-and-inheritance"><strong>Memory Layout and Inheritance</strong></h3>
+<p>When a class C extends a class P, all the fields defined in P exist in C and in addition, new fields are defined for objects of type C. In terms of memory, it means the block of memory associated to objects of class C is larger than that of objects of class P.</p>
+<p>For example, class B extends class A and adds a new field in its state:</p>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">B</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">A</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">  </span><span class="kt">double</span><span class="w"> </span><span class="n">g</span><span class="p">;</span>
+<span class="p">};</span>
+</code></pre></div>
+
+<p>The memory layout of objects of class B looks as follows:</p>
+<p><img loading="lazy" alt="image" src="assets/meni/img/memory-layout-2.png" /></p>
+<p>Note that the first 32 bytes of this block have exactly the same structure as a block of type A. This makes it easy to "look at a B value" as if it were an "A value": we just take the first part of B and "cut it short" to sizeof(A).</p>
+<h3 id="cpp-oop--polymorphism-implementation-vtable"><strong>Polymorphism Implementation: vtable</strong></h3>
+<p>As mentioned above, the code for the methods of a class is stored only once for each class. Our picture of the memory allocated to a process now covers 3 distinct areas:</p>
+<ul>
+<li>
+<p>The heap: stores values allocated using the new operator</p>
+</li>
+<li>
+<p>The stack (in fact, there is one stack for each active thread): stores automatic values in activation frames</p>
+</li>
+<li>
+<p>The code segment: stores the code of all the classes used in the program executed by the process</p>
+</li>
+</ul>
+<p>An object is characterized by the following elements:</p>
+<ul>
+<li>
+<p>Its identity</p>
+</li>
+<li>
+<p>Its state</p>
+</li>
+<li>
+<p>The set of objects it knows</p>
+</li>
+<li>
+<p>Its interface (the set of messages to which the object can react)</p>
+</li>
+</ul>
+<p>As a first approximation, we can use the address of the object data in memory as its identity (we will see below that this is not always exactly true when we discuss casting and inheritance). The state of the object is encoded in the memory block associated to the object (which encodes the value of each of its fields). The interface of the object is known by the compiler, based on the type of the object: each class defines the set of methods to which the objects that belong to the class can react.</p>
+<p>For example, the following class has as an interface for the methods C::C() (constructor), C::f() and C::g(), and also for default functions like C::~C() (destructor), copy constructor, and assignment operator:</p>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">C</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">private</span><span class="o">:</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="p">;</span>
+<span class="w">  </span><span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="n">C</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="o">=</span><span class="sc">'a'</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">i</span><span class="o">+</span><span class="n">j</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">g</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">};</span>
+</code></pre></div>
+
+<p>The code for these functions is stored in the code region of the memory allocated to the process in which the class is used. Each function is encoded as a sequence of processor instructions. Each function is known to the compiler by its start address in memory. The invocation of a method is encoded by the compiler as a sequence of instructions: parameters are pushed on the stack, then the function is invoked by using the CALL instruction of the processor, which is passed as a unique argument the address of the first instruction of the function that is invoked.</p>
+<p>For example:</p>
+<div class="hl"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="n">C</span><span class="w"> </span><span class="n">c1</span><span class="p">;</span>
+<span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c1</span><span class="p">.</span><span class="n">f</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>is compiled into code that performs these operations:</p>
+<div class="hl"><pre><span></span><code>  -- push new activation frame for block on stack with one value for c1 of size 8 bytes (2 words) and one value of size 4 (x)
+  -- invoke C::C() on the address [S] (top of the stack)
+  push [S]     -- push the address of c1 on the stack (hidden parameter this)
+  call [C::C]  -- invoke the function at address C::C
+  push $2      -- push the constant 2 on the stack
+  push [S]     -- push the address of c1 on the stack (hidden parameter this)
+  call [C::f]  -- invoke c1.f(2)
+  write ReturnRegister, [S-4]  -- copy the value returned by f into variable x which is below c1 in the stack
+  push [S]     -- push the address of c1 on the stack (hidden parameter this)
+  call [C::~C] -- invoke the destructor of c1
+</code></pre></div>
+
+<p>At this point, we assume that when the compiler generates code for a class, it maintains an internal table where it keeps track of the address of each of the methods of the class (in our case C::C, C::f and C::g). We will now see that the compiler makes this table visible at runtime to allow late binding.</p>
+<h3 id="cpp-oop--the-implicit-this-parameter"><strong>The implicit "this" parameter</strong></h3>
+<p>When the compiler invokes a method of a class, we always assume the method has access to the internal state of the object, wherever it may be. How does the method know where to find the fields of the object to read their value or update it? For example, when the constructor of a class is invoked, we must be able to set the value of the fields.</p>
+<p>The solution is that when a method of an object is invoked, the compiler always passes a "hidden" parameter to the call: the address of the object, which is always encoded in the <code>this</code> pointer. In C++, the this pointer is always of type <code>C*</code> for a class of type <code>C</code> - that is, this contains the address of a block of value organized according to the structure of class C.</p>
+<p>Note that static methods do not have access to the this parameter - they do not have this implicit parameter and therefore, they can be invoked independently of any specific object value: while a call to <code>C::f(2)</code> without a <code>C</code> value is illegal, a call to a static method <code>C::static_method(x)</code> would be possible.</p>
+<h3 id="cpp-oop--late-binding"><strong>Late Binding</strong></h3>
+<p><em>Late binding</em> is an essential property of object-oriented polymorphism: it refers to the possibility to decide which method to invoke at runtime and not at compile time. Consider this example:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// Abstract class shape</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Shape</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">  </span><span class="k">virtual</span><span class="w"> </span><span class="n">draw</span><span class="p">()</span><span class="o">=</span><span class="mi">0</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Circle</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">  </span><span class="n">Circle</span><span class="p">()</span><span class="w"> </span><span class="p">{...}</span>
+<span class="w">  </span><span class="k">virtual</span><span class="w"> </span><span class="n">draw</span><span class="p">()</span><span class="w"> </span><span class="p">{....}</span>
+<span class="p">};</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Rectangle</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">  </span><span class="n">Rectangle</span><span class="p">()</span><span class="w"> </span><span class="p">{...}</span>
+<span class="w">  </span><span class="k">virtual</span><span class="w"> </span><span class="n">draw</span><span class="p">()</span><span class="w"> </span><span class="p">{....}</span>
+<span class="p">};</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(...)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">Circle</span><span class="w"> </span><span class="n">c1</span><span class="p">;</span>
+<span class="w">  </span><span class="n">Rectangle</span><span class="w"> </span><span class="n">r1</span><span class="p">;</span>
+<span class="w">  </span><span class="n">Shape</span><span class="o">*</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+
+<span class="w">  </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c1</span><span class="p">;</span>
+<span class="w">  </span><span class="n">s</span><span class="o">-&gt;</span><span class="n">draw</span><span class="p">();</span><span class="w">  </span><span class="c1">// s now refers to a value of type circle (c1).  s will invoke the method Circle::draw</span>
+<span class="w">  </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">r1</span><span class="p">;</span>
+<span class="w">  </span><span class="n">s</span><span class="o">-&gt;</span><span class="n">draw</span><span class="p">();</span><span class="w">  </span><span class="c1">// s now refers to a value of type rectangle (r1).  s will invoke the method Rectangle::draw</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>The key point is that the compiler does not know the address of the function to invoke when it sees the code <code>s-&gt;draw()</code>. The same C++ instructions will sometimes end up executing <code>call [Circle::draw]</code> and sometimes <code>call [Rectangle::draw]</code>. How does the compiler manage to produce the right code?</p>
+<h4 id="cpp-oop--vtable-mechanism"><strong>Vtable Mechanism</strong></h4>
+<p>The way the compiler decides which method to invoke at runtime is by delaying the decision of which method to invoke to runtime, instead of deciding at compile time. Observe that when a method is marked as virtual, the actual method that is invoked at runtime depends on the type of the value of the object at runtime, and not on the type of the value at compile time.</p>
+<p>For example, in the code above, while s is a variable of type Shape, when we invoke <code>s-&gt;draw()</code>, we end up calling the method <code>draw()</code> of <code>Rectangle</code> or <code>Circle</code> depending on the value to which <code>s</code> is bound at the time of the method invocation.</p>
+<p>What we are describing is the way an object decides which code to invoke when it receives a message. The message is the invocation of a method through an object reference (in C++, through a pointer to an object). The way it is implemented by the compiler is that the value of the object in memory is extended by a pointer to the table in which the address of each function for the class of the object are stored. This table is now stored explicitly in the process memory (in the code region). There is one such table for each class that contains virtual methods. The table of each class contains the address of each method of this class. This table is called the virtual-table (in short, vtable) of the class.</p>
+<p>Consider the class foo in the following diagram:</p>
+<p><img loading="lazy" alt="image" src="assets/meni/img/vtable1.png" /></p>
+<p>The vtable for class <code>foo</code> contains the address of each of the methods of class <code>foo</code> (<code>k,l,m,n</code>). The block of memory of a value of type foo starts with a pointer to the vtable of class <code>foo</code> - followed by the state of the object.</p>
+<h4 id="cpp-oop--invoking-a-virtual-method"><strong>Invoking a virtual method</strong></h4>
+<p>Suppose d is of type <code>foo *</code>. A call to an object reference such as <code>d-&gt;m()</code> is handled by dereferencing <code>d</code>'s vpointer, looking up the m entry in the vtable, and then dereferencing that pointer to call the correct method code.</p>
+<p>In the case of single inheritance, if the vpointer is always the first element in <code>d</code> (as it is with many compilers), this reduces to the following simple call (using the <code>*</code> notation as in C++):</p>
+<div class="hl"><pre><span></span><code><span class="o">*</span><span class="p">((</span><span class="o">*</span><span class="n">d</span><span class="p">)[</span><span class="mi">2</span><span class="p">])(</span><span class="n">d</span><span class="p">);</span>
+</code></pre></div>
+
+<p>To understand this, note that:</p>
+<ul>
+<li>
+<p><code>d</code> is the address of the beginning of the block of memory which stores the <code>foo</code> value bound to <code>d</code></p>
+</li>
+<li>
+<p><code>*d</code> is the content of the first word in the block of memory: it contains the address of the vtable</p>
+</li>
+<li>
+<p><code>(*d)[2]</code> is the address of the 3rd element in the vtable (the address of method m)</p>
+</li>
+<li>
+<p><code>*((*d)[2])(d)</code> means that we invoke the function located at the third slot in the vtable of foo and pass to it the address of the value (the this implicit parameter).</p>
+</li>
+</ul>
+<h4 id="cpp-oop--inheritance-and-vtable"><strong>Inheritance and vtable</strong></h4>
+<p>When a class extends another class, how is the vtable managed? Consider the following example: class <code>bar</code> extends class <code>foo</code>. <code>bar</code> overrides the method <code>m</code>, and introduces 2 new methods <code>s</code> and <code>t</code>.</p>
+<p><img loading="lazy" alt="image" src="assets/meni/img/vtable2.png" /></p>
+<p>The compiler generates a new distinct vtable for class bar. The vtable elements point to the same addresses as those of the parent class when the method is not overridden (methods <code>k</code>, <code>l</code> and <code>n</code> in the example), but to the new overridden method or to the new methods otherwise (methods <code>m````,</code>s<code>and</code>t``` in the example).</p>
+<p>Note that the vtable of the inherited class is an extension of the vtable of the parent table: the methods that are shared between foo and bar appear in the same order in the vtables of foo and bar, and the new methods that appear only in the child class appear at the end of the vtable. This allows us to still consider a child value as an "extended parent value": it is always safe to use a child value in place of a parent value and execute exactly the same code to reach the right function.</p>
+<h4 id="cpp-oop--vtable-and-multiple-inheritance"><strong>Vtable and Multiple Inheritance</strong></h4>
+<p>C++ supports multiple inheritance: a class can extend more than one base class. Consider the following example:</p>
+<p><img loading="lazy" alt="image" src="assets/meni/img/vtable3.png" /></p>
+<p>Class <code>student</code> inherits both from class <code>person</code> and from class <code>gp_list_node</code> (a class used to store the grades of the student). The vtable layout becomes more complex in such a situation. An object of type student has in its state 3 types of fields:</p>
+<ul>
+<li>
+<p>Fields that are inherited from person</p>
+</li>
+<li>
+<p>Fields that are inherited from gp_list_node</p>
+</li>
+<li>
+<p>Fields that are declared only in class student</p>
+</li>
+</ul>
+<p>Similarly, there are 3 types of methods that a student object can invoke:</p>
+<ul>
+<li>
+<p>Methods inherited from person</p>
+</li>
+<li>
+<p>Methods inherited from gp_list_node</p>
+</li>
+<li>
+<p>Methods defined only in class student</p>
+</li>
+</ul>
+<p>Consider the block of memory associated to a student value. The first part is exactly as above – the vpointer points to a student specific vtable that first contains all the <code>perso</code>n methods, then all the methods that only appear in class <code>student</code> (but not in class <code>gp_list_node</code>). The memory block is then followed by the <code>person</code> fields. This follows from the requirement that it should be possible to look at a <code>student</code> value as a <code>person</code> value: just ignore the bottom part of the block and we must obtain a valid person value. This explains why we cannot store the <code>gp_list_node</code> vpointer at the beginning of the block.</p>
+<p>So where can we store the <code>gp_list_node</code> vpointer? Well, we store it right after the person fields. And for the same reason, we store the <code>gp_list_node</code> data members after this vpointer field.</p>
+<p>Finally we store the <code>student</code> specific data members at the end of the data block.</p>
+<p>A problem now arises: if we invoke a method inherited from <code>gp_list_node</code> on a <code>student</code> value, how does the compiler find the appropriate vtable (or its vpointer)? In addition, how can we pass a valid this pointer to a method of <code>gp_list_node</code> that is not overridden when we invoke it on a student value? Realize that the code of such a method cannot know that what it receives as a this pointer is not a real <code>gp_list_node</code> value. It accesses the fields of the value it has assuming it is a <code>gp_list_node</code> value.</p>
+<p>The solution is called "pointer fixup": the compiler knows what type of method is invoked - either inherited from <code>person</code>, from <code>gp_list_node</code> or specific to <code>student</code>. If it is inherited from <code>gp_list_node</code>, it does not pass the real this address to the method, but the "corrected address" (in the diagram <code>this+d</code> - where <code>d</code> equals <code>sizeof(person)</code>). Note that when we look down from this address, the block of memory looks again as a valid <code>gp_list_node</code> value with an extension. The first word contains a vpointer which points to a valid <code>gp_list_node</code> vtable (it contains the methods known to <code>gp_list_node</code> in the correct order).</p>
+<p>There are many more complex issues involved in dealing with multiple inheritance, in particular cases related to replicated fields and what is called virtual inheritance in C++. It is mainly to avoid such complexity that Java decided not to support multiple inheritance, and instead restrict the possibility to implementing multiple interfaces.</p>
+<h3 id="cpp-oop--casting-and-addresses"><strong>Casting and Addresses</strong></h3>
+<p>A consequence of the pointer fixup mechanism described above to keep in mind is that when we cast an object to a different class, we may end up with a different address in memory.</p>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">P1</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">  </span><span class="k">virtual</span><span class="w"> </span><span class="n">m</span><span class="p">();</span>
+<span class="p">};</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">P2</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">  </span><span class="k">virtual</span><span class="w"> </span><span class="n">n</span><span class="p">();</span>
+<span class="p">};</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">C</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">P1</span><span class="p">,</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">P2</span><span class="w"> </span><span class="p">{</span>
+<span class="p">};</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">C</span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">C</span><span class="p">();</span>
+<span class="w">  </span><span class="n">P1</span><span class="o">*</span><span class="w"> </span><span class="n">p1</span><span class="p">;</span>
+<span class="w">  </span><span class="n">P2</span><span class="o">*</span><span class="w"> </span><span class="n">p2</span><span class="p">;</span>
+<span class="w">  </span><span class="n">p1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">dynamic_cast</span><span class="o">&lt;</span><span class="n">P1</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">c</span><span class="p">);</span><span class="w"> </span>
+<span class="w">  </span><span class="n">p2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">dynamic_cast</span><span class="o">&lt;</span><span class="n">P2</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">c</span><span class="p">);</span>
+<span class="w">  </span><span class="c1">// p1 and p2 have different values</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>That is, casting is not only a way to tell the compiler "trust me I know what I do" to overcome the type system; it also can end up generating code to fix the pointers in memory.</p>
+<h4 id="cpp-oop--g-fdump-class-hierarchy-option"><strong>g++ fdump-class-hierarchy option</strong></h4>
+<p>It is instructive to look at the exact structure of the vtables the compiler generates for us. g++ has an option that allows us to get this information in a readable manner:
+The following command:</p>
+<p><code>g++ c.cpp -fdump-class-hierarchy -o c</code>
+will generate a text file called c.cpp.t01.class which gives the details of the memory layout and vtable of the classes defined in the file.</p>
+<h3 id="cpp-oop--virtual-methods-performance-issues"><strong>Virtual methods: performance issues</strong></h3>
+<p>As shown above, invoking a virtual method is more expensive at runtime than invoking a regular function. The reason is that we must perform 2 operations: get the location of the function's code from the vtable of the object, and then invoke the function.
+There are 2 other costs to the vtable mechanism:</p>
+<ul>
+<li>
+<p>Object values are extended by one word for each vtable to which they refer.</p>
+</li>
+<li>
+<p>Virtual methods cannot be compiled "inline" (inlining is a compiler optimization method which avoids the cost of calling a function - pushing arguments on the stack, popping them out at the end - by copying the code of the function at the point of its invocation). Inlining is mostly useful for small functions that are invoked often.</p>
+</li>
+</ul>
+<p>These 3 costs combined can have a strong effect on the performance of a program. This is the reason why in C++, methods are not virtual by default. If a class does not have any virtual method, then values of this type do not include a vtable.</p>
+<p>In contrast, in Java, methods are always virtual.</p>
+<h3 id="cpp-oop--implementing-interfaces-in-c"><strong>Implementing Interfaces in C++</strong></h3>
+<p>As explained above, Java avoids the complexity of multiple inheritance, and instead restricts programmers to use only single inheritance and the mechanism of interfaces.</p>
+<p>Interfaces are, in fact, a restricted method of multiple inheritance. To understand the relation, consider how one defines interfaces in C++: an interface is a pure virtual abstract class. A pure virtual abstract class is a class which fulfills the following criteria:</p>
+<ul>
+<li>
+<p>It does not define any data members.</p>
+</li>
+<li>
+<p>All of its methods are virtual.</p>
+</li>
+<li>
+<p>All of its methods are abstract (or "pure virtual" marked in C++ as <code>virtual m() = 0;</code>)</p>
+</li>
+</ul>
+<p>For example:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// A C++ interface</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">serializable</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">  </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="n">serialize</span><span class="p">(</span><span class="n">stream</span><span class="o">&amp;</span><span class="w"> </span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="c1">// A class implementing the serializable interface</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">C</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="k">virtual</span><span class="w"> </span><span class="n">serializable</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">  </span><span class="n">C</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="n">serializable</span><span class="p">(</span><span class="n">stream</span><span class="o">&amp;</span><span class="w"> </span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
+<span class="p">};</span>
+</code></pre></div>
+
+<p>Note that to express that we "implement an interface" - we use the method called "virtual inheritance" in C++. (See http://en.wikipedia.org/wiki/Virtual_inheritance for an explanation of the difference between regular and virtual inheritance).</p>
+<h3 id="cpp-oop--the-visitor-pattern"><strong>The Visitor Pattern</strong></h3>
+<p>We have explained above that polymorphism is a way to dispatch a message to the appropriate function at runtime. Another way to look at the issue of polymorphism, as a programmer, is the reverse statement: whenever you face a situation where you want to decide at runtime which piece of logic to execute, you should think about polymorphism.</p>
+<p>For example, whenever you find yourself in a situation where you type code such as:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// This calls for polymorphism!</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">getType</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">type1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// process type1 case</span>
+<span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">getType</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">type2</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// process type2 case</span>
+<span class="p">}</span><span class="w"> </span><span class="p">...</span>
+</code></pre></div>
+
+<p>When you see such cases in your code, it is time to refactor it, and to introduce polymorphism. The <a target="_blank" rel="noopener" href="http://en.wikipedia.org/wiki/Visitor_pattern">Visitor pattern</a> is a way to achieve such re-organization of your code. Consider the following simple example: a Printer object can print Document objects. The code to print different types of documents is different. The code for each type of printers is also different. This is a single case of a situation called <a target="_blank" rel="noopener" href="http://en.wikipedia.org/wiki/Double_dispatch">double dispatch</a>. A bad way of solving this situation is shown in the method badPrint in the code below. A more extensible way (with less coupling) is shown in the rest of the code. The basic idea is to use the virtual table dispatch mechanism to send the print message to the right method. When a printer object receives the print message with a document object, the first dispatch happens when we select the appropriate printer object. The second dispatch (based on the type of document) is achieved by sending the printMe message to the document. Now, we do not want each document class to know about each printer class – that would be very bad coupling. So instead, the document object just invokes the specific printer method on a specific document type method. Eventually, each document type for each printer type has a separate method handling the specific code.</p>
+<p>Such usage of polymorphism is detected while coding each time a structure such as case of if-else-if appears repeatedly.</p>
+<div class="hl"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
+
+<span class="c1">//forward declarations </span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Printer</span><span class="p">;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PDFDoc</span><span class="p">;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">DocDoc</span><span class="p">;</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Document</span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="c1">//this is the accept function</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="n">printMe</span><span class="p">(</span><span class="n">Printer</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">)</span><span class="o">=</span><span class="mi">0</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Printer</span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="n">print</span><span class="p">(</span><span class="n">Document</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">)</span><span class="o">=</span><span class="mi">0</span><span class="p">;</span>
+
+<span class="w">    </span><span class="c1">//the visitors</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">print</span><span class="p">(</span><span class="n">PDFDoc</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">)</span><span class="o">=</span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">print</span><span class="p">(</span><span class="n">DocDoc</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">)</span><span class="o">=</span><span class="mi">0</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">PDFDoc</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="k">virtual</span><span class="w"> </span><span class="n">Document</span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="n">printMe</span><span class="p">(</span><span class="n">Printer</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">){</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"PDFDoc accepting a print call"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="w">        </span><span class="n">p</span><span class="o">-&gt;</span><span class="n">print</span><span class="p">(</span><span class="k">this</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">};</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">DocDoc</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="k">virtual</span><span class="w"> </span><span class="n">Document</span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="n">printMe</span><span class="p">(</span><span class="n">Printer</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">){</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"DocDoc accepting a print call"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="w">        </span><span class="n">p</span><span class="o">-&gt;</span><span class="n">print</span><span class="p">(</span><span class="k">this</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">};</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">MyPrinter</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="k">virtual</span><span class="w"> </span><span class="n">Printer</span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">badPrint</span><span class="p">(</span><span class="n">Document</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">){</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">dynamic_cast</span><span class="o">&lt;</span><span class="n">PDFDoc</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">d</span><span class="p">)){</span>
+<span class="w">            </span><span class="n">print</span><span class="p">(</span><span class="k">dynamic_cast</span><span class="o">&lt;</span><span class="n">PDFDoc</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">d</span><span class="p">));</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">dynamic_cast</span><span class="o">&lt;</span><span class="n">DocDoc</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">d</span><span class="p">)){</span>
+<span class="w">            </span><span class="n">print</span><span class="p">(</span><span class="k">dynamic_cast</span><span class="o">&lt;</span><span class="n">DocDoc</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">d</span><span class="p">));</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"what to do???"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="n">print</span><span class="p">(</span><span class="n">Document</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">){</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"dispatching function &lt;print&gt; called"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="w">        </span><span class="n">d</span><span class="o">-&gt;</span><span class="n">printMe</span><span class="p">(</span><span class="k">this</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="n">print</span><span class="p">(</span><span class="n">PDFDoc</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">){</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"printing a PDF doc"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">virtual</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="n">print</span><span class="p">(</span><span class="n">DocDoc</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">){</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"printing a Doc doc"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">};</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(){</span>
+<span class="w">    </span><span class="n">MyPrinter</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Document</span><span class="w"> </span><span class="o">*</span><span class="n">docA</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">PDFDoc</span><span class="p">();</span>
+<span class="w">    </span><span class="n">Document</span><span class="w"> </span><span class="o">*</span><span class="n">docB</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">DocDoc</span><span class="p">();</span>
+
+<span class="w">    </span><span class="n">p</span><span class="p">.</span><span class="n">print</span><span class="p">(</span><span class="n">docA</span><span class="p">);</span>
+<span class="w">    </span><span class="n">p</span><span class="p">.</span><span class="n">print</span><span class="p">(</span><span class="n">docB</span><span class="p">);</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"using badPrint"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="w">    </span><span class="n">p</span><span class="p">.</span><span class="n">badPrint</span><span class="p">(</span><span class="n">docA</span><span class="p">);</span>
+<span class="w">    </span><span class="n">p</span><span class="p">.</span><span class="n">badPrint</span><span class="p">(</span><span class="n">docB</span><span class="p">);</span>
+<span class="w">    </span><span class="k">delete</span><span class="w"> </span><span class="n">docA</span><span class="p">;</span>
+<span class="w">    </span><span class="k">delete</span><span class="w"> </span><span class="n">docB</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>

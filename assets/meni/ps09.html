@@ -1,0 +1,568 @@
+<h1 id="ps09--practical-session-9-networking">Practical Session 9  - Networking</h1>
+<h2 id="ps09--table-of-contents">Table of contents</h2>
+<ul>
+<li><a href="#practical-session-9----networking">Practical Session 9  - Networking</a></li>
+<li><a href="#table-of-contents">Table of contents</a></li>
+<li><a href="#introduction">Introduction</a><ul>
+<li><a href="#internet-protocol-ip-addresses">Internet Protocol: IP Addresses</a></li>
+<li><a href="#tcpip-model">TCP/IP model</a></li>
+<li><a href="#restricted-ip-addresses">Restricted IP addresses</a></li>
+<li><a href="#domain-name-system-dns">Domain Name System (DNS)</a></li>
+<li><a href="#internet-servers-and-clients">Internet Servers and Clients</a></li>
+<li><a href="#ports">Ports</a></li>
+<li><a href="#network-console-tools">Network console tools</a></li>
+<li><a href="#sockets">Sockets</a></li>
+</ul>
+</li>
+<li><a href="#tcp-and-udp-transport-layer-protocols">TCP and UDP transport layer protocols</a><ul>
+<li><a href="#datagram-vs-stream">Datagram vs. Stream</a></li>
+<li><a href="#datagram-communication">Datagram Communication</a></li>
+<li><a href="#stream-communication">Stream Communication</a></li>
+<li><a href="#tcpudp-overhead">TCP/UDP Overhead</a></li>
+</ul>
+</li>
+<li><a href="#the-client-server-model">The Client-Server Model</a><ul>
+<li><a href="#1-simple-line-printer">1. Simple Line Printer</a></li>
+<li><a href="#server-code">Server code</a></li>
+<li><a href="#client-code">Client code</a></li>
+<li><a href="#2-encoding-and-decoding">2. Encoding and Decoding</a></li>
+<li><a href="#server-code-echoserver">Server Code: (EchoServer)</a></li>
+<li><a href="#client-code-echoclient">Client Code (EchoClient)</a></li>
+<li><a href="#3-protocol-interface">3. Protocol Interface</a></li>
+<li><a href="#4-http-client">4. Http Client</a></li>
+</ul>
+</li>
+<li><a href="#useful-links">Useful Links</a></li>
+</ul>
+<h2 id="ps09--introduction">Introduction</h2>
+<h3 id="ps09--internet-protocol-ip-addresses">Internet Protocol: IP Addresses</h3>
+<p>The <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Internet">Internet</a> is a global system of interconnected computer networks, it is a network of networks that consists of millions of private and public, academic, business, and government networks of local to global scope that are linked by a broad array of electronic and optical networking technologies.</p>
+<p>Every machine on the Internet has a unique identifying number, called an <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/IP_address">IP Address</a>. The IP stands for Internet Protocol, which is the language that computers use to communicate over the Internet. The original designers of TCP/IP defined an IP address as a 32-bit number and this system, known as Internet Protocol Version 4 or IPv4, is still in use today. However, due to the enormous growth of the Internet and the resulting depletion of available addresses, a new addressing system (IPv6), using 128 bits for the address, was developed in 1995.</p>
+<p>IPv4 addresses are usually represented in dot-decimal notation (four numbers, each ranging from 0 to 255). Each part represents 8 bits of the address, and is therefore called an octet.</p>
+<ul>
+<li>
+<p>Protocol – rules of conversation.</p>
+</li>
+<li>
+<p>A typical IP address (decimal format) - 216.27.61.137 </p>
+</li>
+<li>
+<p>A typical IP address (binary format) - 11011000.00011011.00111101.10001001 </p>
+</li>
+</ul>
+<h3 id="ps09--tcpip-model">TCP/IP model</h3>
+<p>The <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Internet_protocol_suite">TCP/IP</a> is a description framework for <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Communication_protocol">Communication protocol</a>. TCP/IP provides end-to-end connectivity specifying how data should be formatted, addressed, transmitted, routed and received at the destination. TCP/IP is generally described as having four abstraction layers:</p>
+<ul>
+<li>
+<p>Link Layer  </p>
+</li>
+<li>
+<p>Internet Layer </p>
+</li>
+<li>
+<p>Transport Layer </p>
+</li>
+<li>
+<p>Application Layer  </p>
+</li>
+</ul>
+<p><img loading="lazy" alt="" src="assets/meni/img/IP_stack_connections.png" /></p>
+<h3 id="ps09--restricted-ip-addresses">Restricted IP addresses</h3>
+<ul>
+<li><strong>0.0.0.0</strong> - is reserved for the default network 
+- <strong>255.255.255.255</strong> - is used for broadcasts (Messages that are intended for all computers on a network). 
+- <strong>127.0.0.1 (Loopback)</strong> - is used as the loopback address. This means that it is used by the host computer to send a message back to itself. Also aliased as localhost. </li>
+</ul>
+<h3 id="ps09--domain-name-system-dns">Domain Name System (DNS)</h3>
+<p>Remembering IP addresses is hard for humans. The <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Domain_Name_System">DNS</a> service maps text names to IP addresses automatically. For example: <code>www.cs.bgu.ac.il</code> &rarr; <code>132.72.118.165</code></p>
+<p>An often-used analogy to explain the Domain Name System is that it serves as the "phone book" for the Internet by translating human-friendly computer hostnames into IP addresses.</p>
+<p>When you use the browser, it will send a DNS query (or use the cache) in order to translate the domain to IP address. You can also send such queries using <code>nslookup</code> tool.  </p>
+<h3 id="ps09--internet-servers-and-clients">Internet Servers and Clients</h3>
+<p>All of the machines on the Internet are either servers or clients (or both). The machines that provide services to other machines are servers. And the machines that are used to connect to those services are clients. A server has a static IP address that does not change very often. A home machine that is dialing up through a modem typically has a dynamic IP address - A session-unique IP address assigned by the <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Internet_service_provider">Internet Service Provider (ISP)</a> (usually assigned by a server using <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Dynamic_Host_Configuration_Protocol">Dynamic Host Configuration Protocol (DHCP)</a> every time you dial in (could be different the next time you dial in).</p>
+<h3 id="ps09--ports">Ports</h3>
+<p>Any server machine makes its services available using numbered <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Port_(computer_networking)">ports</a> - one for each service that is available on the server. Think of the IP:Port combo as this: The IP is the building address, where the Port denotes which apartment is in that building. In our world, IP is the computer machine, whereas the Port is the application that listens to it and can send and receive messages through it.</p>
+<p>For example, if a server machine is running a Web server and a file transfer protocol (FTP) server, the Web server would typically be available on port 80, and the FTP server would be available on port 21 (<a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/List_of_TCP_and_UDP_port_numbers">List of TCP and UDP port numbers</a>). Clients connect to a service at a specific IP address and on a specific port number. Once a client has connected to a service on a particular port, it accesses the service using a specific protocol. Protocols are often text and simply describe how the client and server will have their conversation.</p>
+<p>Port numbers can run from 0 to 65353. Port numbers from 0 to 1023 are reserved for common TCP/IP applications and are called well-known ports.</p>
+<h3 id="ps09--network-console-tools">Network console tools</h3>
+<ul>
+<li>
+<p><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Ipconfig">Ipconfig</a> (Microsoft Windows console application) – displays all current TCP/IP network configuration values. </p>
+</li>
+<li>
+<p><a target="_blank" rel="noopener" href="http://en.wikipedia.org/wiki/Ifconfig">ifconfig</a> (Unix-like console application) - configure, control, and query TCP/IP network interface parameters. </p>
+</li>
+<li>
+<p><a target="_blank" rel="noopener" href="http://en.wikipedia.org/wiki/Ping">ping</a> (Unix-like &amp; Windows) - utility used to test whether a particular host is reachable across an Internet Protocol (IP) network and to measure the round-trip time for packets sent from the local host to a destination computer.</p>
+</li>
+<li>
+<p><a target="_blank" rel="noopener" href="http://en.wikipedia.org/wiki/Telnet">Telnet client</a> (Unix-like &amp; Windows) - Telnet is a network protocol used to provide a bidirectional interactive communications facility. Typically, telnet provides access to a command-line interface on a remote host via a virtual terminal connection. Putty can be used on recent Windows-es which don't have telnet. </p>
+</li>
+<li>
+<p><a target="_blank" rel="noopener" href="http://en.wikipedia.org/wiki/CURL">cURL</a> is a computer software project providing a library and command-line tool for transferring data using various protocols. </p>
+</li>
+<li>
+<p><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Nslookup">nslookup</a> (Unix-like &amp; Windows) - command-line tool for querying the DNS to obtain the mapping between domain name and IP address, or other DNS records.</p>
+</li>
+</ul>
+<h3 id="ps09--sockets">Sockets</h3>
+<p>Sometimes your applications require low-level communication, for example connecting to a database or implementing instant messaging. Networking allows processes running on different hosts to exchange messages. Message destinations are specified as <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Network_socket">socket</a>  addresses; each socket address is a communication identifier that consists of a port number and an Internet address. When messages are sent, they are queued at the sending socket until the underlying network protocol has transmitted them. When they arrive, the messages are queued at the receiving socket until the receiving process makes the necessary calls to receive them.</p>
+<h2 id="ps09--tcp-and-udp-transport-layer-protocols">TCP and UDP transport layer protocols</h2>
+<h3 id="ps09--datagram-vs-stream">Datagram vs. Stream</h3>
+<p><a target="_blank" rel="noopener" href="http://en.wikipedia.org/wiki/Transport_Layer">Transport Layer</a> is a group of methods and protocols within a layered architecture of network components. There are two communication protocols that one can use for socket programming: datagram communication (UDP) and stream communication (TCP). In this practical session, we focus on session-oriented, reliable connections implemented by the TCP protocol and used through the socket interface.</p>
+<h3 id="ps09--datagram-communication">Datagram Communication</h3>
+<p>The datagram communication protocol, known as UDP (user datagram protocol), is a connectionless protocol. It means that a datagram can be sent at any moment without prior connection preparation as in TCP. You just send the datagram and hope the receiver is able to handle it.</p>
+<p>There is absolutely no guarantee that the datagram will be delivered to the destination host. In reality, the failure rate is very low on the Internet and nearly null on a LAN unless the bandwidth is full. Not only the datagram can be undelivered, but it can be delivered in an incorrect order. It means you can receive a packet before another one, even if the second has been sent before the first you just received. You can also receive the same packet twice.</p>
+<p>The main advantages of UDP are that you can broadcast, and it is fast. The main disadvantage is unreliability and therefore complicated the program at the application level.</p>
+<h3 id="ps09--stream-communication">Stream Communication</h3>
+<ul>
+<li>
+<p>Stream-oriented communication is a form of communication in which timing plays an important role.  </p>
+</li>
+<li>
+<p>Stream-oriented communication is also referred to as continuous streams of data</p>
+</li>
+</ul>
+<p><img loading="lazy" alt="" src="https://www.educative.io/api/edpresso/shot/5543628087230464/image/6318132258406400" /></p>
+<p><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Stream_(computing)">Stream</a></p>
+<p>The stream communication protocol is known as TCP (transfer control protocol). Unlike UDP, TCP is a connection-oriented protocol. In order to do communication over the TCP protocol, a connection must first be established between the pair of sockets. While one of the sockets listens for a connection request (server), the other asks for a connection (client). Once two sockets have been connected, they can be used to transmit data in both (or either one of them) directions.</p>
+<p>Being stream-oriented means that the data is a plain byte sequence. The receiver has no means of knowing how the data was actually transmitted. The sender can send many small data chunks and the receiver receive only one big chunk, or the sender can send a big chunk, the receiver receiving it in a number of smaller chunks. The only thing that is guaranteed is that all data sent will be received without any error and in the correct order. If any error occurs, it will automatically be corrected (retransmitted as needed) or the error will be notified if it can’t be corrected. The following diagram presents the way we will handle text streams in java:</p>
+<p><img loading="lazy" alt="Process of sending and receiving data using streams in Java" src="assets/meni/img/JavaStreams.JPG" />  </p>
+<p>This illustrates the duplex communication model:</p>
+<p><img loading="lazy" alt="Process of sending and receiving data using streams in C++" src="assets/meni/img/tcp_sockets.JPG" />  </p>
+<p>The main advantages of TCP are that it guarantees three things: correctness, order, and no duplication. The main disadvantage is that it cannot be used for broadcast or multicast transmission. In addition, it might have a bad throughput on high-latency links.</p>
+<h3 id="ps09--tcpudp-overhead">TCP/UDP Overhead</h3>
+<p>The following image illustrates the header size for TCP and UDP packets:</p>
+<p><img loading="lazy" alt="" src="assets/meni/img/TCP_UDP_headers.JPG" /> </p>
+<p>(source: <a target="_blank" rel="noopener" href="http://microchip.wikidot.com/tcpip:tcp-vs-udp">http://microchip.wikidot.com/tcpip:tcp-vs-udp</a>) </p>
+<p>It is quite evident that the TCP header (sent along with each data packet!) is <em>significantly</em> larger than the UDP header. This creates additional overhead, reducing the throughput of TCP communication.</p>
+<h2 id="ps09--the-client-server-model">The Client-Server Model</h2>
+<!-- **Note: you can find the code on this page [here](https://gist.github.com/nirbar8/be294dd2fc74338192549b8ecbe83e87) (better format)** -->
+
+<p>The client-server is a very common model in many networking applications. The server provides some services, such as processing database queries or sending out current stock prices. The client uses the service provided by the server, either displaying database query results to the user or making stock purchase recommendations to an investor. A socket connection based on top of a TCP connection is symmetric between the two ends - except for the connection establishment stage. To establish a connection, the model determines that:</p>
+<ol>
+<li>
+<p>The server waits for connection requests from clients.  </p>
+</li>
+<li>
+<p>The server only reacts to the initiative of the client.</p>
+</li>
+<li>
+<p>To remain available for further connections, the server does not open the connection directly with the client on the incoming socket. Instead, it creates a private socket that the client can keep connected to for the whole period of the session. </p>
+</li>
+</ol>
+<p>Servers must be built to maximize availability – that is, they must handle requests for connections as fast as possible and then return to the mode where they can receive and handle more requests from other clients. </p>
+<hr />
+<p>There are four examples. In each example, you will find code for the client and for the server. Compile both files and open two console windows. Place them so you can see them both. First, run the server and supply the server with a port to listen at, for example</p>
+<p><strong><em>*&gt; java LPServer 4444</em></strong>*</p>
+<p>Then run the client, and provide it with the hostname and the port of the server. For example, if you use the same machine for both, then</p>
+<p><strong><em>*&gt; java LPClient localhost 4444</em></strong>*</p>
+<p>If the server runs on a different machine replace "localhost" (or 127.0.0.1) with the server computer name or IP.</p>
+<h3 id="ps09--1-simple-line-printer">1. Simple Line Printer</h3>
+<p>A very simple client-server application. The server begins listening for a single client. Once the client connects it establishes a UTF-8 text-based encoder-decoder that returns a message upon reception of a newline symbol ('\n').</p>
+<p>The LP protocol is that any message from the client is printed on the screen by the server. If the message 'bye' is received, the server closes the connection.</p>
+<h4 id="ps09--server-code">Server code</h4>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">java.io.*</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.net.*</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">LPServer</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Check the number of command-line arguments</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">args</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">err</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Usage: java LPServer port_number"</span><span class="p">);</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">portNumber</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Integer</span><span class="p">.</span><span class="na">parseInt</span><span class="p">(</span><span class="n">args</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">);</span><span class="w"> </span><span class="c1">// Server port number</span>
+
+<span class="w">        </span><span class="c1">// Create a server socket to listen for incoming connections</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">ServerSocket</span><span class="w"> </span><span class="n">serverSocket</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ServerSocket</span><span class="p">(</span><span class="n">portNumber</span><span class="p">);</span>
+<span class="w">             </span><span class="n">Socket</span><span class="w"> </span><span class="n">clientSocket</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">serverSocket</span><span class="p">.</span><span class="na">accept</span><span class="p">();</span><span class="w">                                                        </span><span class="c1">// Accept the first incoming connection</span>
+<span class="w">             </span><span class="n">BufferedReader</span><span class="w"> </span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">BufferedReader</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">InputStreamReader</span><span class="p">(</span><span class="n">clientSocket</span><span class="p">.</span><span class="na">getInputStream</span><span class="p">())))</span><span class="w"> </span><span class="p">{</span><span class="w">     </span><span class="c1">// Create a BufferedReader to read messages from the client</span>
+
+<span class="w">            </span><span class="c1">// Read and print messages from the client in a loop</span>
+<span class="w">            </span><span class="n">String</span><span class="w"> </span><span class="n">message</span><span class="p">;</span>
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">((</span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">readLine</span><span class="p">())</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="c1">// If the client sends "bye", exit the loop</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">message</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="s">"bye"</span><span class="p">))</span>
+<span class="w">                </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Client has requested to end the session."</span><span class="p">);</span>
+<span class="w">                    </span><span class="k">break</span><span class="p">;</span><span class="w">  </span>
+<span class="w">                </span><span class="p">}</span>
+
+<span class="w">                </span><span class="c1">// Print the message on the line printer</span>
+<span class="w">                </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Message from client: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">message</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">IOException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">err</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"I/O error: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">getMessage</span><span class="p">());</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h4 id="ps09--client-code">Client code</h4>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">java.io.*</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.net.*</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">LPClient</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Check the number of command-line arguments</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">args</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">err</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Usage: java LPClient hostname port_number"</span><span class="p">);</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">serverHostname</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="c1">// Server hostname</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">portNumber</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Integer</span><span class="p">.</span><span class="na">parseInt</span><span class="p">(</span><span class="n">args</span><span class="o">[</span><span class="mi">1</span><span class="o">]</span><span class="p">);</span><span class="w"> </span><span class="c1">// Server port number</span>
+
+<span class="w">        </span><span class="c1">// Create a socket to connect to the server using try-with-resources</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">Socket</span><span class="w"> </span><span class="n">socket</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Socket</span><span class="p">(</span><span class="n">serverHostname</span><span class="p">,</span><span class="w"> </span><span class="n">portNumber</span><span class="p">);</span>
+<span class="w">             </span><span class="n">PrintWriter</span><span class="w"> </span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">PrintWriter</span><span class="p">(</span><span class="n">socket</span><span class="p">.</span><span class="na">getOutputStream</span><span class="p">(),</span><span class="w"> </span><span class="kc">true</span><span class="p">);</span><span class="w"> </span><span class="c1">// abstraction for sending data to the server (output stream)</span>
+<span class="w">             </span><span class="n">BufferedReader</span><span class="w"> </span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">BufferedReader</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">InputStreamReader</span><span class="p">(</span><span class="n">System</span><span class="p">.</span><span class="na">in</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span><span class="w">  </span><span class="c1">// abstraction for reading data from the user (System input stream)</span>
+
+<span class="w">            </span><span class="c1">// Read lines from System.in in a loop</span>
+<span class="w">            </span><span class="n">String</span><span class="w"> </span><span class="n">line</span><span class="p">;</span>
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">((</span><span class="n">line</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">readLine</span><span class="p">())</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="c1">// Send the line to the server</span>
+<span class="w">                </span><span class="n">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">line</span><span class="p">);</span>
+<span class="w">                </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Message sent to server: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">line</span><span class="p">);</span>
+
+<span class="w">                </span><span class="c1">// If the user enters "bye", exit the loop</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">line</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="s">"bye"</span><span class="p">))</span>
+<span class="w">                    </span><span class="k">break</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">UnknownHostException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">err</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Unknown host: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">serverHostname</span><span class="p">);</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">IOException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">err</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"I/O error: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">getMessage</span><span class="p">());</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="ps09--2-encoding-and-decoding">2. Encoding and Decoding</h3>
+<p>Different computers, run time environment languages, and compilers can use different symbols representation. If we want to communicate we need uniform coding for the symbols. Since we are transferring objects larger than a single byte (integers, chars, strings) over streams of bytes, we need to encode them. Even for Strings: Should we run on one side \
+  <code>java -Dfile.encoding=US-ASCII LPServer 4500</code></p>
+<p>and on another  \
+  <code>java LPClient localhost 4500 (assuming default UTF-8)</code></p>
+<p>any text which has characters not included in the similar 127 first characters in the encodings is not transferred correctly (e.g. Hebrew). We can notice other problems using UTF-16 and UTF-32 (for example line endings are no longer recognized as message ends since they have different numerical values).</p>
+<p>We can also see that Unicode strings have different lengths when represented in different encodings:</p>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">org.junit.*</span><span class="p">;</span>
+<span class="kn">import static</span><span class="w"> </span><span class="nn">org.junit.Assert.*</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">TestEncodings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nd">@Test</span><span class="w"> </span>
+<span class="w">  </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">testAll</span><span class="p">()</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">String</span><span class="w">  </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"dדΔ"</span><span class="p">;</span><span class="w"> </span><span class="c1">//MATHEMATICAL BOLD CAPITAL DELTA 1D6AB</span>
+<span class="w">    </span><span class="n">assertEquals</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">length</span><span class="p">());</span><span class="w"> </span><span class="c1">//length of a UTF-32 string in UTF-16</span>
+<span class="w">    </span><span class="n">assertEquals</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">codePointCount</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">length</span><span class="p">()));</span><span class="w"> </span><span class="c1">//length by codepoints (actual letters)</span>
+<span class="w">    </span><span class="n">assertEquals</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">getBytes</span><span class="p">(</span><span class="s">"UTF-8"</span><span class="p">).</span><span class="na">length</span><span class="p">);</span><span class="w"> </span><span class="c1">//length in bytes (based on given encoding UTF-8)</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span><span class="w">   </span>
+</code></pre></div>
+
+<p>In the next example, the client and the server communicate using the "UTF-8" format. You will learn more about Encoding in the lectures. This time, the server sends the client back the message it received using UTF-8. We create the readers and writers with the encoding specified as follows:</p>
+<div class="hl"><pre><span></span><code><span class="p">...</span>
+<span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">BufferedReader</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">InputStreamReader</span><span class="p">(</span><span class="n">clientSocket</span><span class="p">.</span><span class="na">getInputStream</span><span class="p">(),</span><span class="s">"UTF-8"</span><span class="p">));</span><span class="w"> </span>
+<span class="p">...</span><span class="w">  </span>
+<span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">PrintWriter</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">OutputStreamWriter</span><span class="p">(</span><span class="n">clientSocket</span><span class="p">.</span><span class="na">getOutputStream</span><span class="p">(),</span><span class="w"> </span><span class="s">"UTF-8"</span><span class="p">),</span><span class="w"> </span><span class="kc">true</span><span class="p">);</span><span class="w">  </span>
+<span class="p">...</span><span class="w">   </span>
+</code></pre></div>
+
+<p>Note that "UTF-8" is the default encoding of <code>InputStreamReader</code> and <code>OutputStreamWriter</code> so we did not actually have to indicate that in the previous code.</p>
+<h4 id="ps09--server-code-echoserver">Server Code: (EchoServer)</h4>
+<p>Same Encoding and Decoding as in LPServer. The protocol is slightly different, this time if the message isn't 'bye' the server will return the message sent by the client, back to him.</p>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">java.io.*</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.net.*</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">EchoServer</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">BufferedReader</span><span class="w"> </span><span class="n">in</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">PrintWriter</span><span class="w"> </span><span class="n">out</span><span class="p">;</span>
+<span class="w">    </span><span class="n">ServerSocket</span><span class="w"> </span><span class="n">echoServerSocket</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Socket</span><span class="w"> </span><span class="n">clientSocket</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">listenPort</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">EchoServer</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">port</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">        </span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">        </span><span class="n">echoServerSocket</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">        </span><span class="n">clientSocket</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">        </span><span class="n">listenPort</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">port</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// Starts listening</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">initialize</span><span class="p">()</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">IOException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Listen</span>
+<span class="w">        </span><span class="n">echoServerSocket</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ServerSocket</span><span class="p">(</span><span class="n">listenPort</span><span class="p">);</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Listening..."</span><span class="p">);</span>
+
+<span class="w">        </span><span class="c1">// Accept connection</span>
+<span class="w">        </span><span class="n">clientSocket</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">echoServerSocket</span><span class="p">.</span><span class="na">accept</span><span class="p">();</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Accepted connection from client!"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"The client is from: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">clientSocket</span><span class="p">.</span><span class="na">getInetAddress</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">":"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">clientSocket</span><span class="p">.</span><span class="na">getPort</span><span class="p">());</span>
+
+<span class="w">        </span><span class="c1">// Initialize I/O</span>
+<span class="w">        </span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">BufferedReader</span><span class="p">(</span>
+<span class="w">                </span><span class="k">new</span><span class="w"> </span><span class="n">InputStreamReader</span><span class="p">(</span><span class="n">clientSocket</span><span class="p">.</span><span class="na">getInputStream</span><span class="p">(),</span><span class="w"> </span><span class="s">"UTF-8"</span><span class="p">));</span>
+<span class="w">        </span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">PrintWriter</span><span class="p">(</span>
+<span class="w">                </span><span class="k">new</span><span class="w"> </span><span class="n">OutputStreamWriter</span><span class="p">(</span><span class="n">clientSocket</span><span class="p">.</span><span class="na">getOutputStream</span><span class="p">(),</span><span class="w"> </span><span class="s">"UTF-8"</span><span class="p">),</span>
+<span class="w">                </span><span class="kc">true</span><span class="p">);</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"I/O initialized"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">process</span><span class="p">()</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">IOException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">msg</span><span class="p">;</span>
+
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">((</span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">readLine</span><span class="p">())</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Received \""</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">msg</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"\" from client"</span><span class="p">);</span>
+<span class="w">            </span><span class="n">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">msg</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// Closes the connection</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">close</span><span class="p">()</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">IOException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">in</span><span class="p">.</span><span class="na">close</span><span class="p">();</span>
+<span class="w">        </span><span class="n">out</span><span class="p">.</span><span class="na">close</span><span class="p">();</span>
+<span class="w">        </span><span class="n">clientSocket</span><span class="p">.</span><span class="na">close</span><span class="p">();</span>
+<span class="w">        </span><span class="n">echoServerSocket</span><span class="p">.</span><span class="na">close</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">IOException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Get port int</span>
+
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Integer</span><span class="p">.</span><span class="na">decode</span><span class="p">(</span><span class="n">args</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">).</span><span class="na">intValue</span><span class="p">();</span>
+<span class="w">        </span><span class="n">EchoServer</span><span class="w"> </span><span class="n">echoServer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">EchoServer</span><span class="p">(</span><span class="n">port</span><span class="p">);</span>
+
+<span class="w">        </span><span class="c1">// Listen on port</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">echoServer</span><span class="p">.</span><span class="na">initialize</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">IOException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Failed to initialize on port "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">port</span><span class="p">);</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="c1">// Process messages from client</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">echoServer</span><span class="p">.</span><span class="na">process</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">IOException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Exception in processing"</span><span class="p">);</span>
+<span class="w">            </span><span class="n">echoServer</span><span class="p">.</span><span class="na">close</span><span class="p">();</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Client disconnected - bye bye..."</span><span class="p">);</span>
+<span class="w">        </span><span class="n">echoServer</span><span class="p">.</span><span class="na">close</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h4 id="ps09--client-code-echoclient">Client Code (EchoClient)</h4>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">java.io.*</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.net.*</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">EchoClient</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Check the number of command-line arguments</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">args</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">err</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Usage: java EchoClient hostname port_number"</span><span class="p">);</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">serverHostname</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="c1">// Server hostname</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">portNumber</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Integer</span><span class="p">.</span><span class="na">parseInt</span><span class="p">(</span><span class="n">args</span><span class="o">[</span><span class="mi">1</span><span class="o">]</span><span class="p">);</span><span class="w"> </span><span class="c1">// Server port number</span>
+
+<span class="w">        </span><span class="c1">// Create a socket to connect to the server using try-with-resources</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">Socket</span><span class="w"> </span><span class="n">socket</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Socket</span><span class="p">(</span><span class="n">serverHostname</span><span class="p">,</span><span class="w"> </span><span class="n">portNumber</span><span class="p">);</span>
+<span class="w">                </span><span class="n">PrintWriter</span><span class="w"> </span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">PrintWriter</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">OutputStreamWriter</span><span class="p">(</span><span class="n">socket</span><span class="p">.</span><span class="na">getOutputStream</span><span class="p">(),</span><span class="w"> </span><span class="s">"UTF-8"</span><span class="p">),</span><span class="w"> </span><span class="kc">true</span><span class="p">);</span>
+<span class="w">                </span><span class="n">BufferedReader</span><span class="w"> </span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">BufferedReader</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">InputStreamReader</span><span class="p">(</span><span class="n">socket</span><span class="p">.</span><span class="na">getInputStream</span><span class="p">()));</span>
+<span class="w">                </span><span class="n">BufferedReader</span><span class="w"> </span><span class="n">userIn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">BufferedReader</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">InputStreamReader</span><span class="p">(</span><span class="n">System</span><span class="p">.</span><span class="na">in</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">            </span><span class="n">String</span><span class="w"> </span><span class="n">line</span><span class="p">;</span>
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">((</span><span class="n">line</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userIn</span><span class="p">.</span><span class="na">readLine</span><span class="p">())</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">line</span><span class="p">);</span>
+<span class="w">                </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">in</span><span class="p">.</span><span class="na">readLine</span><span class="p">());</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">UnknownHostException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">err</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Unknown host: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">serverHostname</span><span class="p">);</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">IOException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">err</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"I/O error: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">getMessage</span><span class="p">());</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="ps09--3-protocol-interface">3. Protocol Interface</h3>
+<p>We don’t want to hold the implementation of a protocol inside the server’s code. It is complicated enough that it has to handle the communication, and not testable while a protocol usually follows a specification. We would like to have the protocol implemented somewhere else. For that purpose, we define an interface <strong>MessagingProtocol</strong> which has a single method for protocol processing: <strong>process</strong> - for processing the received message and constructing a response message Note that since we have an independent protocol processor we can hold the protocol’s state. Once again we have an Echo Server, but this time, in addition to sending back the message it is also numbered.</p>
+<div class="hl"><pre><span></span><code><span class="kd">interface</span> <span class="nc">ServerProtocol</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="nf">processMessage</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">msg</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">isEnd</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">msg</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">EchoProtocol</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">ServerProtocol</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">counter</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">EchoProtocol</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">counter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">processMessage</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">msg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">counter</span><span class="o">++</span><span class="p">;</span>
+
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">counter</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">". Received \""</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">msg</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"\" from client"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">isEnd</span><span class="p">(</span><span class="n">msg</span><span class="p">))</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">String</span><span class="p">(</span><span class="s">"Ok, bye bye..."</span><span class="p">);</span>
+<span class="w">        </span><span class="k">else</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">msg</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">isEnd</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">msg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">msg</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="s">"bye"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="kd">class</span> <span class="nc">ProtocolServer</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">BufferedReader</span><span class="w"> </span><span class="n">in</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">PrintWriter</span><span class="w"> </span><span class="n">out</span><span class="p">;</span>
+<span class="w">    </span><span class="n">ServerSocket</span><span class="w"> </span><span class="n">echoServerSocket</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Socket</span><span class="w"> </span><span class="n">clientSocket</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">listenPort</span><span class="p">;</span>
+<span class="w">    </span><span class="n">ServerProtocol</span><span class="w"> </span><span class="n">protocol</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">ProtocolServer</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">port</span><span class="p">,</span><span class="w"> </span><span class="n">ServerProtocol</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">        </span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">        </span><span class="n">echoServerSocket</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">        </span><span class="n">clientSocket</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">        </span><span class="n">listenPort</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">port</span><span class="p">;</span>
+<span class="w">        </span><span class="n">protocol</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// Starts listening</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">initialize</span><span class="p">()</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">IOException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Listen</span>
+<span class="w">        </span><span class="n">echoServerSocket</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ServerSocket</span><span class="p">(</span><span class="n">listenPort</span><span class="p">);</span>
+
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Listening..."</span><span class="p">);</span>
+
+<span class="w">        </span><span class="c1">// Accept connection</span>
+<span class="w">        </span><span class="n">clientSocket</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">echoServerSocket</span><span class="p">.</span><span class="na">accept</span><span class="p">();</span>
+
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Accepted connection from client!"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"The client is from: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">clientSocket</span><span class="p">.</span><span class="na">getInetAddress</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">":"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">clientSocket</span><span class="p">.</span><span class="na">getPort</span><span class="p">());</span>
+
+<span class="w">        </span><span class="c1">// Initialize I/O</span>
+<span class="w">        </span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">BufferedReader</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">InputStreamReader</span><span class="p">(</span><span class="n">clientSocket</span><span class="p">.</span><span class="na">getInputStream</span><span class="p">(),</span><span class="w"> </span><span class="s">"UTF-8"</span><span class="p">));</span>
+<span class="w">        </span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">PrintWriter</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">OutputStreamWriter</span><span class="p">(</span><span class="n">clientSocket</span><span class="p">.</span><span class="na">getOutputStream</span><span class="p">(),</span><span class="w"> </span><span class="s">"UTF-8"</span><span class="p">),</span><span class="w"> </span><span class="kc">true</span><span class="p">);</span>
+
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"I/O initialized"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">process</span><span class="p">()</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">IOException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">msg</span><span class="p">;</span>
+
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">((</span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">readLine</span><span class="p">())</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">String</span><span class="w"> </span><span class="n">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">protocol</span><span class="p">.</span><span class="na">processMessage</span><span class="p">(</span><span class="n">msg</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">response</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span>
+<span class="w">                </span><span class="n">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">response</span><span class="p">);</span>
+
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">protocol</span><span class="p">.</span><span class="na">isEnd</span><span class="p">(</span><span class="n">msg</span><span class="p">))</span>
+<span class="w">                </span><span class="k">break</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// Closes the connection</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">close</span><span class="p">()</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">IOException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">in</span><span class="p">.</span><span class="na">close</span><span class="p">();</span>
+<span class="w">        </span><span class="n">out</span><span class="p">.</span><span class="na">close</span><span class="p">();</span>
+<span class="w">        </span><span class="n">clientSocket</span><span class="p">.</span><span class="na">close</span><span class="p">();</span>
+<span class="w">        </span><span class="n">echoServerSocket</span><span class="p">.</span><span class="na">close</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">IOException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Get port</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Integer</span><span class="p">.</span><span class="na">decode</span><span class="p">(</span><span class="n">args</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">).</span><span class="na">intValue</span><span class="p">();</span>
+
+<span class="w">        </span><span class="n">ProtocolServer</span><span class="w"> </span><span class="n">server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ProtocolServer</span><span class="p">(</span><span class="n">port</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">EchoProtocol</span><span class="p">());</span>
+
+<span class="w">        </span><span class="c1">// Listen on port</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">server</span><span class="p">.</span><span class="na">initialize</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">IOException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Failed to initialize on port "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">port</span><span class="p">);</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="c1">// Process messages from client</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">server</span><span class="p">.</span><span class="na">process</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">IOException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Exception in processing"</span><span class="p">);</span>
+<span class="w">            </span><span class="n">server</span><span class="p">.</span><span class="na">close</span><span class="p">();</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Client disconnected - bye bye..."</span><span class="p">);</span>
+
+<span class="w">        </span><span class="n">server</span><span class="p">.</span><span class="na">close</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="ps09--4-http-client">4. Http Client</h3>
+<p><a target="_blank" rel="noopener" href="http://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol">Hypertext Transfer Protocol</a> is an application protocol for distributed, collaborative, hypermedia information systems. We can see a few attributes of many communication protocol designs. \
+An HTTP request is defined as a header, followed by an empty line and an optional body. The request includes the protocol version. An HTTP response is defined as a header, followed by an empty line and an optional body. The response may end after the body, or in HTTP/1.1 each response may contain either a Content-Length header field indicating the number of bytes for the response or a response with <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Chunked_transfer_encoding">Chunked transfer encoding</a> with each chunk containing the chunk size.</p>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">java.io.*</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.net.*</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Http</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">  </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="n">host</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">Socket</span><span class="w"> </span><span class="n">lp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Socket</span><span class="p">(</span><span class="n">host</span><span class="p">,</span><span class="w"> </span><span class="mi">80</span><span class="p">);</span>
+<span class="w">         </span><span class="n">PrintWriter</span><span class="w"> </span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">PrintWriter</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">OutputStreamWriter</span><span class="p">(</span><span class="n">lp</span><span class="p">.</span><span class="na">getOutputStream</span><span class="p">(),</span><span class="w"> </span><span class="s">"UTF-8"</span><span class="p">),</span><span class="w"> </span><span class="kc">true</span><span class="p">);</span>
+<span class="w">         </span><span class="n">BufferedReader</span><span class="w"> </span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">BufferedReader</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">InputStreamReader</span><span class="p">(</span><span class="n">lp</span><span class="p">.</span><span class="na">getInputStream</span><span class="p">(),</span><span class="w"> </span><span class="s">"UTF-8"</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="n">out</span><span class="p">.</span><span class="na">print</span><span class="p">(</span><span class="s">"GET / HTTP/1.0\r\n"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"Host: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">host</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"\r\n"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"\r\n"</span><span class="p">);</span>
+
+<span class="w">      </span><span class="n">String</span><span class="w"> </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">readLine</span><span class="p">();</span>
+<span class="w">      </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">msg</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">msg</span><span class="p">);</span>
+<span class="w">        </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">readLine</span><span class="p">();</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Error: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">e</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="ps09--useful-links">Useful Links</h2>
+<ul>
+<li>
+<p><a target="_blank" rel="noopener" href="https://docs.oracle.com/javase/tutorial/networking/sockets/index.html">Sun tutorial on sockets</a> </p>
+</li>
+<li>
+<p><a target="_blank" rel="noopener" href="http://www.javaworld.com/javaworld/jw-12-1996/jw-12-sockets.html">Java work on sockets</a>  </p>
+</li>
+<li>
+<p><a target="_blank" rel="noopener" href="https://www.baeldung.com/a-guide-to-java-sockets">A guide to java sockets</a></p>
+</li>
+<li>
+<p><a target="_blank" rel="noopener" href="http://docstore.mik.ua/orelly/networking/tcpip/ch01_03.htm">TCP/IP Protocol Architecture</a>  </p>
+</li>
+<li>
+<p><a target="_blank" rel="noopener" href="http://en.wikipedia.org/wiki/Firewall">Firewall</a> (Explanation for what to look out if you test with multiple computers and get no connection)</p>
+</li>
+</ul>
