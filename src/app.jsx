@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { T, Ico, Blocks, Reveal } from "./rich.jsx";
-import { StudyPane, PagesModal, MeniDocs, meniTitle } from "./studypane.jsx";
-import { SYNC, PS } from "./data/sync.js";
+import { StudyPane, PagesModal, MeniDocs, meniTitle, pagesName } from "./studypane.jsx";
+import { SYNC, PS, MENI_PDF } from "./data/sync.js";
+import { setCtx } from "./ctx.js";
+import { Tutor } from "./tutor.jsx";
 import { ARCHIVE } from "./data/archive.js";
 import { LECTURES } from "./data/index.js";
 import { EXAMS as EX0 } from "./data/exams.js";
@@ -214,18 +216,36 @@ function WeekHome({ L }) {
 
 // ---------- topic pager (lecture + tutorial) ----------
 const wide = () => window.matchMedia && matchMedia("(min-width: 1100px)").matches;
+// flatten a topic's content blocks to plain text (context for the tutor)
+function topicPlain(it) {
+  const out = [];
+  const walk = (v) => { if (v == null) return; if (typeof v === "string") out.push(v); else if (Array.isArray(v)) v.forEach(walk); else if (typeof v === "object") Object.values(v).forEach(walk); };
+  walk([it.lead, it.analogy, it.flow, it.terms, it.blocks]);
+  return out.join("\n").replace(/[*`_]{1,2}/g, "").slice(0, 6000);
+}
+
 function Pager({ items, doneKey, kind, pane, onBack }) {
   const [done, setDone] = useStore(doneKey, []);
   const [i, setI] = useStore(doneKey + ":cur", 0);
   const [open, setOpen] = useState(() => !!pane && wide() && store.get("pane:open", true));
-  const [mode, setMode] = useStore("pane:mode", "b");
+  const [mode0, setMode] = useStore("pane:doc", "s");
+  const mode = mode0 === "n" ? "n" : "s";
   const [linked, setLinked] = useStore("pane:linked", true);
+  const [pw, setPw] = useStore("pane:w", 0);
+  const [full, setFull] = useState(false);
+  const resize = (w) => setPw(Math.max(360, Math.min(Math.round(window.innerWidth * 0.72), w)));
   const syncRef = useRef(null);
   const artRef = useRef(null);
   const idx = Math.min(i, items.length - 1);
   const it = items[idx];
   const toggle = () => { const v = !open; setOpen(v); if (wide()) store.set("pane:open", v); };
   useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [idx]);
+  // tell the AI tutor what is on screen
+  useEffect(() => {
+    setCtx({ kind, topicNo: idx + 1, topicCount: items.length, topic: it.t, topicText: topicPlain(it), lecture: pane && pane.lecture, pdfName: pane && pane.pdf ? pagesName(pane.pdf) : null, slideStart: pane && pane.map && pane.map[idx] ? pane.map[idx].p : null, meniStart: pane && pane.map && pane.map[idx] && pane.map[idx].mn ? pane.map[idx].mn[0] : null, doc: open && pane ? (pane.pdf ? (mode === "n" ? "meni" : "slides") : "meni-site") : null, docPage: null }, true);
+  }, [idx, kind, open, mode]);
+  useEffect(() => () => setCtx({}, true), []);
+  useEffect(() => { if (!full) return; const k = (e) => { if (e.key === "Escape") setFull(false); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [full]);
   // scroll progress inside the current topic drives the slides + notes
   useEffect(() => {
     if (!open) return;
@@ -248,12 +268,12 @@ function Pager({ items, doneKey, kind, pane, onBack }) {
     if (idx < items.length - 1) setI(idx + 1); else onBack();
   };
   return (
-    <div className={open ? "split-on" : ""}>
+    <div className={open ? "split-on" : ""} style={pw ? { "--pw": pw + "px" } : null}>
       <div className="stickybar glass">
         <div className="backbar" style={{ marginBottom: ".6rem" }}>
           <button className="btn btn-sm" onClick={onBack}><Ico n="back" s={16} /> חזרה למסך השבוע</button>
           <span className="sec-head-title">{kind}</span>
-          {pane && <button className={"btn btn-sm" + (open ? " btn-soft" : "")} onClick={toggle}><Ico n="book" s={15} /> {open ? "הסתר חומרים" : (pane.pdf ? "מצגת + מני נוטס" : "החומר של מני")}</button>}
+          {pane && <button className={"btn btn-sm" + (open ? " btn-soft" : "")} onClick={toggle}><Ico n="book" s={15} /> {open ? "הסתר מסמך" : (pane.pdf ? "מצגת / מני נוטס" : "החומר של מני")}</button>}
         </div>
         <div className="pg-row">
           <div className="chips-row" style={{ flex: 1 }}>
@@ -294,7 +314,7 @@ function Pager({ items, doneKey, kind, pane, onBack }) {
             </div>
           </article>
         </div>
-        {open && pane && <StudyPane cfg={pane} idx={idx} syncRef={syncRef} mode={mode} setMode={setMode} linked={linked} setLinked={setLinked} onClose={wide() ? null : toggle} />}
+        {open && pane && <StudyPane cfg={pane} idx={idx} syncRef={syncRef} mode={mode} setMode={setMode} linked={linked} setLinked={setLinked} onClose={wide() && !full ? null : full ? () => setFull(false) : toggle} full={full} setFull={setFull} onResize={resize} />}
       </div>
     </div>
   );
@@ -484,11 +504,10 @@ function App() {
   const back = () => go({ view: "week", n: L.n, tab: "home" });
   const tut = L && TUTS[L.n];
   return (
-    <div className="app">
-      <div className="rail-slot"><Rail route={route} onPick={go} /></div>
+    <div className="app wide">
       <main>
         <div className="topbar">
-          <button className="btn btn-sm hamb" onClick={() => setDrawer(true)} aria-label="תפריט"><Ico n="menu" s={18} /></button>
+          <button className="btn hamb" onClick={() => setDrawer(true)} aria-label="תפריט השבועות" title="כל השבועות"><Ico n="menu" s={22} /></button>
           <span className="crumb">{L ? `הרצאה ${L.n}` : route.view === "archive" ? "ארכיון מבחנים" : "המסלול שלי"}</span>
           <span style={{ flex: 1 }} />
           <button className="btn btn-sm" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="החלפת מצב תצוגה"><Ico n={theme === "dark" ? "sun" : "moon"} s={16} /></button>
@@ -496,10 +515,11 @@ function App() {
         {!L && route.view !== "archive" && <PathView />}
         {L && route.tab === "home" && <WeekHome L={L} />}
         {route.view === "archive" && <Archive />}
-        {L && route.tab === "lecture" && <Pager key={"l" + L.n} items={L.topics} doneKey={`lec:${L.n}`} kind={`הרצאה ${L.n}`} pane={{ pdf: L.pdf, file: L.file, docs: SYNC[L.n].docs, map: SYNC[L.n].topics }} onBack={back} />}
-        {L && route.tab === "tutorial" && (tut ? <Pager key={"t" + L.n} items={tut.sections} doneKey={`tut:${L.n}`} kind={tut.short} pane={{ docs: PS[L.n], map: null }} onBack={back} /> : <MeniTutorial key={"m" + L.n} L={L} onBack={back} />)}
+        {L && route.tab === "lecture" && <Pager key={"l" + L.n} items={L.topics} doneKey={`lec:${L.n}`} kind={`הרצאה ${L.n}`} pane={{ lecture: L.n, pdf: L.pdf, file: L.file, meni: MENI_PDF, docs: SYNC[L.n].docs, map: SYNC[L.n].topics }} onBack={back} />}
+        {L && route.tab === "tutorial" && (tut ? <Pager key={"t" + L.n} items={tut.sections} doneKey={`tut:${L.n}`} kind={tut.short} pane={{ lecture: L.n, docs: PS[L.n], map: null }} onBack={back} /> : <MeniTutorial key={"m" + L.n} L={L} onBack={back} />)}
         {L && route.tab === "lab" && <Lab key={"x" + L.n} L={L} onBack={back} />}
       </main>
+      <Tutor route={route} L={L} />
       {drawer && (
         <>
           <div className="drawer-back" onClick={() => setDrawer(false)} />

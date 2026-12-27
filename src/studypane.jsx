@@ -2,23 +2,26 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { Ico } from "./rich.jsx";
 import PAGES from "../assets/pages/manifest.json";
 import { MENI } from "./data/meniIndex.js";
+import { setCtx } from "./ctx.js";
 
 // ---------- page images (slides / exams), rendered from the original PDFs ----------
 export const pagesName = (pdf) => (pdf || "").split("/").pop().replace(/\.pdf$/, "");
 export const hasPages = (pdf) => !!PAGES[pagesName(pdf)];
 
-export function PageImages({ pdf, active, scrollRef, onUser }) {
+export const pageFile = (name, n) => `assets/pages/${name}/${String(n).padStart((PAGES[name] && PAGES[name].pad) || 2, "0")}.webp`;
+
+export function PageImages({ pdf, active, scrollRef, onUser, onScroll }) {
   const name = pagesName(pdf);
   const m = PAGES[name];
   if (!m) return null;
   const [a0, a1] = active || [0, -1];
   return (
-    <div className="pv-scroll" ref={scrollRef} onWheel={onUser} onTouchStart={onUser} onPointerDown={onUser}>
+    <div className="pv-scroll" ref={scrollRef} onWheel={onUser} onTouchStart={onUser} onPointerDown={onUser} onScroll={onScroll}>
       {Array.from({ length: m.n }, (_, i) => {
         const n = i + 1;
         return (
           <div key={n} data-page={n} className={"pv-page" + (n >= a0 && n <= a1 ? " on" : "")} style={{ aspectRatio: `${m.w} / ${m.h}` }}>
-            <img src={`assets/pages/${name}/${String(n).padStart(2, "0")}.webp`} alt={`עמוד ${n}`} loading={n <= 3 ? "eager" : "lazy"} decoding="async" />
+            <img src={pageFile(name, n)} alt={`עמוד ${n}`} loading={n <= 3 ? "eager" : "lazy"} decoding="async" />
             <span className="pdfpno">{n}</span>
           </div>
         );
@@ -66,106 +69,118 @@ export function MeniDocs({ docs, scrollRef, onUser, activeId, onReady }) {
 }
 
 // ---------- the synced study pane ----------
-// cfg: { pdf, file, docs, map: [{p, m}] | null }
+// cfg: { pdf, file, meni, map: [{p, mn:[page, frac]}] | null, docs }  (docs = English notes, used when there is no meni/pdf)
 // syncRef.current(idx, progress) is called by the pager on every scroll / topic change
 const offsetIn = (box, el) => el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+const pageEl = (box, p) => box && box.querySelector(`[data-page="${p}"]`);
 
-export function StudyPane({ cfg, idx, syncRef, mode, setMode, linked, setLinked, onClose }) {
-  const slides = useRef(null), notes = useRef(null);
-  const manual = useRef({ s: false, n: false });
-  const [manualUI, setManualUI] = useState({ s: false, n: false });
+export function StudyPane({ cfg, idx, syncRef, mode, setMode, linked, setLinked, onClose, full, setFull, onResize }) {
+  const box = useRef(null);
+  const manual = useRef(false);
+  const [manualUI, setManualUI] = useState(false);
   const last = useRef({ idx: -1, p: 0 });
   const map = cfg.map;
-  const hasSlides = cfg.pdf && hasPages(cfg.pdf);
-  const hasNotes = cfg.docs && cfg.docs.length > 0;
-  const show = { s: hasSlides && (mode !== "n" || !hasNotes), n: hasNotes && (mode !== "s" || !hasSlides) };
+  const hasSlides = !!(cfg.pdf && hasPages(cfg.pdf));
+  const hasMeni = !!(cfg.meni && hasPages(cfg.meni));
+  const docMode = hasSlides || hasMeni ? (mode === "n" && hasMeni) || !hasSlides ? "n" : "s" : "d";
+  const curPdf = docMode === "n" ? cfg.meni : cfg.pdf;
 
-  const targets = useCallback((i) => {
-    if (!map || !map[i]) return null;
-    const cur = map[i], nxt = map[i + 1];
-    const res = {};
-    const sb = slides.current;
-    if (sb) {
-      const pageTop = (p) => { const el = sb.querySelector(`[data-page="${p}"]`); return el ? offsetIn(sb, el) - 8 : 0; };
-      const a = pageTop(cur.p);
-      const b = nxt ? pageTop(nxt.p) : Math.max(a, sb.scrollHeight - sb.clientHeight);
-      res.s = [a, Math.max(a, b - sb.clientHeight * 0.35)];
-    }
-    const nb = notes.current;
-    if (nb) {
-      const find = (ref) => { const id = meniId(ref); const el = id && nb.querySelector("#" + CSS.escape(id)); return el ? offsetIn(nb, el) - 44 : null; };
-      // a topic without a notes section keeps the previous one
-      let k = i, a = null;
-      while (k >= 0 && a == null) { a = find(map[k].m); k--; }
-      let b = null; for (let j = i + 1; j < map.length && b == null; j++) { const v = find(map[j].m); if (v != null && v > (a ?? -1)) b = v; }
-      if (a != null) res.n = [a, b != null ? Math.max(a, b - nb.clientHeight * 0.35) : a];
-    }
-    return res;
-  }, [map]);
+  // where a topic starts in the current document (scrollTop value)
+  const posOf = useCallback((i) => {
+    const b = box.current; const t = map && map[i]; if (!b || !t) return null;
+    if (docMode === "s") { const el = pageEl(b, t.p); return el ? offsetIn(b, el) - 8 : null; }
+    if (docMode === "n" && t.mn) { const el = pageEl(b, t.mn[0]); return el ? offsetIn(b, el) + el.offsetHeight * t.mn[1] - 18 : null; }
+    return null;
+  }, [map, docMode]);
 
   const apply = useCallback((i, prog, smooth) => {
-    const t = targets(i); if (!t) return;
-    const go = (box, key, r) => {
-      if (!box || !r || manual.current[key]) return;
-      const y = r[0] + (r[1] - r[0]) * prog;
-      if (smooth) box.scrollTo({ top: y, behavior: "smooth" }); else box.scrollTop = y;
-    };
-    go(slides.current, "s", t.s); go(notes.current, "n", t.n);
-  }, [targets]);
+    const b = box.current; if (!b || manual.current) return;
+    const a = posOf(i); if (a == null) return;
+    let z = a;
+    for (let j = i + 1; map && j < map.length; j++) { const v = posOf(j); if (v != null && v > a + 4) { z = v; break; } }
+    if (z === a && map && i === map.length - 1) z = Math.max(a, b.scrollHeight - b.clientHeight);
+    const end = Math.max(a, z - b.clientHeight * 0.4);
+    const y = a + (end - a) * prog;
+    if (smooth) b.scrollTo({ top: y, behavior: "smooth" }); else b.scrollTop = y;
+  }, [posOf, map]);
 
   useEffect(() => {
     syncRef.current = (i, prog) => {
       const changed = i !== last.current.idx;
-      if (changed) { manual.current = { s: false, n: false }; setManualUI({ s: false, n: false }); }
+      if (changed) { manual.current = false; setManualUI(false); }
       last.current = { idx: i, p: prog };
       if (linked) apply(i, changed ? 0 : prog, changed);
     };
     return () => { syncRef.current = null; };
   }, [apply, linked]);
 
-  // re-sync after layout changes (mode switch, notes loaded, resize)
   const resync = useCallback(() => { if (linked) requestAnimationFrame(() => apply(last.current.idx < 0 ? idx : last.current.idx, last.current.p, false)); }, [apply, linked, idx]);
   useEffect(() => { last.current.idx = -1; if (syncRef.current) syncRef.current(idx, 0); }, [idx]);
-  useEffect(resync, [mode, linked]);
+  useEffect(() => { manual.current = false; setManualUI(false); resync(); }, [docMode, linked, full]);
   useEffect(() => { const f = () => resync(); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, [resync]);
 
-  const userS = () => { if (!manual.current.s) { manual.current.s = true; setManualUI((m) => ({ ...m, s: true })); } };
-  const userN = () => { if (!manual.current.n) { manual.current.n = true; setManualUI((m) => ({ ...m, n: true })); } };
-  const back = (key) => { manual.current[key] = false; setManualUI((m) => ({ ...m, [key]: false })); apply(last.current.idx < 0 ? idx : last.current.idx, last.current.p, true); };
+  // tell the tutor which page is on screen
+  const report = useCallback(() => {
+    const b = box.current; if (!b || docMode === "d") return;
+    const mid = b.scrollTop + b.clientHeight * 0.3;
+    let page = 1;
+    b.querySelectorAll("[data-page]").forEach((el) => { if (el.offsetTop <= mid) page = +el.dataset.page; });
+    setCtx({ doc: docMode === "n" ? "meni" : "slides", docName: pagesName(curPdf), docPage: page });
+  }, [docMode, curPdf]);
+  const repT = useRef(0);
+  const onScroll = () => { clearTimeout(repT.current); repT.current = setTimeout(report, 150); };
+  useEffect(() => { setTimeout(report, 400); }, [docMode, idx]);
+
+  const onUser = () => { if (!manual.current) { manual.current = true; setManualUI(true); } };
+  const back = () => { manual.current = false; setManualUI(false); apply(last.current.idx < 0 ? idx : last.current.idx, last.current.p, true); };
+
+  // resize by dragging the inner edge
+  const drag = (e) => {
+    if (!onResize || full) return;
+    e.preventDefault();
+    const pane = e.currentTarget.parentElement;
+    const left = pane.getBoundingClientRect().left;
+    const mv = (ev) => onResize(Math.round((ev.touches ? ev.touches[0].clientX : ev.clientX) - left));
+    const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); document.body.classList.remove("resizing"); resync(); };
+    document.body.classList.add("resizing");
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+  };
 
   const cur = map && map[idx];
   const nxt = map && map[idx + 1];
   const pageRange = cur ? [cur.p, nxt ? Math.max(cur.p, nxt.p - (nxt.p > cur.p ? 1 : 0)) : cur.p] : null;
+  const meniRange = cur && cur.mn ? [cur.mn[0], nxt && nxt.mn && nxt.mn[0] > cur.mn[0] ? nxt.mn[0] : cur.mn[0]] : null;
 
   return (
-    <aside className="studypane">
+    <aside className={"studypane" + (full ? " sp-full" : "")}>
+      {onResize && !full && <div className="sp-grip" onPointerDown={drag} title="גררו כדי לשנות רוחב" />}
       <div className="pdfhead sp-head">
-        {hasSlides && hasNotes && (
+        {hasSlides && hasMeni ? (
           <div className="seg3" role="tablist">
-            {[["s", "מצגת"], ["b", "שניהם"], ["n", "מני נוטס"]].map(([k, t]) => <button key={k} className={mode === k ? "on" : ""} onClick={() => setMode(k)}>{t}</button>)}
+            <button className={docMode === "s" ? "on" : ""} onClick={() => setMode("s")}><Ico n="file" s={14} /> מצגת הסיכום</button>
+            <button className={docMode === "n" ? "on" : ""} onClick={() => setMode("n")}><Ico n="book" s={14} /> מני נוטס</button>
           </div>
-        )}
-        {!(hasSlides && hasNotes) && <span className="kicker">{hasSlides ? "מצגת ההרצאה" : "החומר של מני"}</span>}
+        ) : <span className="kicker">{docMode === "s" ? "מצגת" : docMode === "n" ? "מני נוטס" : "החומר של מני (אתר הקורס)"}</span>}
         <span style={{ flex: 1 }} />
         {map && <button className={"btn btn-sm" + (linked ? " btn-soft" : "")} onClick={() => setLinked(!linked)} title="גלילה מסונכרנת עם ההסבר"><Ico n="link" s={14} /> {linked ? "מסונכרן" : "לא מסונכרן"}</button>}
-        {hasSlides && <a className="btn btn-sm" href={cfg.pdf} target="_blank" rel="noopener" title="ה-PDF המקורי"><Ico n="file" s={14} /> PDF</a>}
+        {docMode !== "d" && <a className="btn btn-sm" href={curPdf} target="_blank" rel="noopener" title="ה-PDF המקורי"><Ico n="ext" s={14} /></a>}
+        {setFull && <button className="btn btn-sm" onClick={() => setFull(!full)} title={full ? "הקטנה" : "מסך מלא"}><Ico n={full ? "min" : "max"} s={15} /></button>}
         {onClose && <button className="btn btn-sm sp-close" onClick={onClose} aria-label="סגירה"><Ico n="x" s={15} /></button>}
       </div>
-      <div className={"sp-body" + (show.s && show.n ? " both" : "")}>
-        {show.s && (
-          <div className="sp-pane">
-            <div className="sp-label"><Ico n="file" s={13} /> <bdi>{cfg.file}</bdi>{cur && <span className="sp-where">עמ׳ <bdi dir="ltr">{pageRange[0]}{pageRange[1] > pageRange[0] ? `–${pageRange[1]}` : ""}</bdi></span>}</div>
-            <PageImages pdf={cfg.pdf} active={pageRange} scrollRef={slides} onUser={userS} />
-            {linked && map && manualUI.s && <button className="sp-resync" onClick={() => back("s")}><Ico n="link" s={13} /> חזרה למקום הנושא</button>}
-          </div>
-        )}
-        {show.n && (
-          <div className="sp-pane">
-            <div className="sp-label"><Ico n="book" s={13} /> הסיכום של מני <span className="sp-where" dir="ltr">bguspl</span></div>
-            <MeniDocs docs={cfg.docs} scrollRef={notes} onUser={userN} activeId={cur ? meniId(cur.m) : null} onReady={resync} />
-            {linked && map && manualUI.n && <button className="sp-resync" onClick={() => back("n")}><Ico n="link" s={13} /> חזרה למקום הנושא</button>}
-          </div>
-        )}
+      <div className="sp-body">
+        <div className="sp-pane">
+          {docMode !== "d" && (
+            <div className="sp-label">
+              <Ico n={docMode === "n" ? "book" : "file"} s={13} /> <bdi>{docMode === "n" ? "מני אדלר · תכנות מערכות" : cfg.file}</bdi>
+              {docMode === "s" && pageRange && <span className="sp-where">עמ׳ <bdi dir="ltr">{pageRange[0]}{pageRange[1] > pageRange[0] ? `–${pageRange[1]}` : ""}</bdi></span>}
+              {docMode === "n" && meniRange && <span className="sp-where">עמ׳ <bdi dir="ltr">{meniRange[0]}{meniRange[1] > meniRange[0] ? `–${meniRange[1]}` : ""}</bdi></span>}
+            </div>
+          )}
+          {docMode === "s" && <PageImages key="s" pdf={cfg.pdf} active={pageRange} scrollRef={box} onUser={onUser} onScroll={onScroll} />}
+          {docMode === "n" && <PageImages key="n" pdf={cfg.meni} active={meniRange} scrollRef={box} onUser={onUser} onScroll={onScroll} />}
+          {docMode === "d" && <MeniDocs docs={cfg.docs} scrollRef={box} />}
+          {linked && map && manualUI && <button className="sp-resync" onClick={back}><Ico n="link" s={13} /> חזרה למקום הנושא</button>}
+        </div>
       </div>
     </aside>
   );

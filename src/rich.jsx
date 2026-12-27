@@ -44,6 +44,12 @@ export function Ico({ n, s = 18 }) {
     ext: "M14 4h6v6m0-6L10 14M18 14v6H4V6h6",
     link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
     archive: "M3 5h18v4H3zM5 9v10h14V9M10 13h4",
+    max: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
+    min: "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5",
+    spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z",
+    send: "M4 12l16-8-6 16-2.5-6.5z",
+    key: "M14 10a4 4 0 1 0-3.5 4L9 15.5V18H6.5v2H4v-2.5l6-6M15.5 7.5h.01",
+    trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   };
   return (
     <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -63,3 +63,20 @@ npm run build              # = python3 scripts/build.py
 אם האתר יהפוך לציבורי או יימכר, צריך להוציא את `assets/pdf/`, `assets/pages/`, `assets/meni/` ואת נוסחי שאלות המבחן, או לקבל רשות.
 
 ההתקדמות (נושאים שהושלמו, תשובות) נשמרת ב-localStorage של הדפדפן בלבד.
+
+## Meni's notes (Hebrew) and the AI tutor
+
+- `assets/pdf/meni-notes.pdf` — Meni Adler's Hebrew course summary (192 pages), one document for the whole course.
+  Rendered to `assets/pages/meni-notes/NNN.webp` (`pdftoppm -r 150` + WebP q78). The side pane shows one document at a
+  time: the lecture's summary slides **or** Meni's notes. Each lecture topic in `src/data/sync.js` has
+  `p` (slide page) and `mn: [page, fraction-of-page]` (where the topic starts in the notes); the pane scrolls
+  proportionally between the current topic's anchor and the next one as you read. Drag the pane's edge to resize; the
+  ⛶ button opens it full screen.
+- The weeks menu is hidden behind the ☰ button (top right).
+- **מורה פרטי** (bottom-left): a Gemini chat. "חיבור ג'מיני" opens Google AI Studio's key page; paste the key and press
+  חיבור. The site lists the models available to the key, picks a fast Flash model, tests it with a real request, and
+  stores key + model in this browser's localStorage only (never in the repo). Every question is sent with what is on
+  screen: lecture, topic, the topic's text and the text of the slide / notes page in the pane (`assets/pagetext.json`,
+  extracted with `pdftotext`). Code: `src/tutor.jsx`, `src/ctx.js`.
+  Note: inside a Claude artifact the browser blocks requests to external servers, so the tutor works on GitHub Pages
+  or when the site is opened locally.
