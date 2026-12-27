@@ -1,0 +1,347 @@
+{
+ "files": [
+  {
+   "kind": "exam",
+   "title": "מועד א׳ 2026",
+   "section": "מבוא",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/exams/26-a.pdf",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exam",
+   "title": "מועד א׳ 2026 · פתרון",
+   "section": "מבוא",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/exams/26-a-solution.pdf",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exam",
+   "title": "מועד ב׳ 2026",
+   "section": "מבוא",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/exams/26-b.pdf",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exam",
+   "title": "מועד ב׳ 2026 · פתרון",
+   "section": "מבוא",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/exams/26-b-solution.pdf",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exam",
+   "title": "מועד א׳ 2023 · פתרון (משיעור החזרה)",
+   "section": "הרצאות גיל + בחני בקיאות + פודקאסט הרצאה",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/exams/moed-a-2023-solution.docx",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exercise",
+   "title": "עבודה 2",
+   "section": "עבודות",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/assignments/assignment2.pdf",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exercise",
+   "title": "עבודה 3",
+   "section": "Assignment 3",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/assignments/assignment3.pdf",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exercise",
+   "title": "קובץ config לדוגמה לעבודה",
+   "section": "עבודות",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/assignments/config_example.json",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 2 · מצגת",
+   "section": "PS 2 - Pointers and Memory Management",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS02/PS02-slides.pptx",
+   "added": "2026-12-27",
+   "week": 2
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 2 · קוד",
+   "section": "PS 2 - Pointers and Memory Management",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS02/PS02-code.cpp",
+   "added": "2026-12-27",
+   "week": 2
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 3 · מצגת",
+   "section": "PS 3 - C++ Classes and Objects",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS03/PS03-slides.pptx",
+   "added": "2026-12-27",
+   "week": 3
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 3 · קוד",
+   "section": "PS 3 - C++ Classes and Objects",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS03/PS03-code.zip",
+   "added": "2026-12-27",
+   "week": 3
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 4 · מצגת",
+   "section": "PS 4 - Advance Topics in C++",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS04/PS04-slides.pptx",
+   "added": "2026-12-27",
+   "week": 4
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 4 · קוד",
+   "section": "PS 4 - Advance Topics in C++",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS04/PS04-code.zip",
+   "added": "2026-12-27",
+   "week": 4
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 5 · מצגת",
+   "section": "PS 5 - Java Generics, Lambdas, Exceptions",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS05/PS05-slides.pptx",
+   "added": "2026-12-27",
+   "week": 5
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 5 · קוד",
+   "section": "PS 5 - Java Generics, Lambdas, Exceptions",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS05/PS05-code.zip",
+   "added": "2026-12-27",
+   "week": 5
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 6 · מצגת",
+   "section": "PS 6 - Threads, Safety",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS06/PS06-slides.pptx",
+   "added": "2026-12-27",
+   "week": 6
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 6 · קוד",
+   "section": "PS 6 - Threads, Safety",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS06/PS06-code.zip",
+   "added": "2026-12-27",
+   "week": 6
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 7 · מצגת",
+   "section": "PS 7 - Synchronization, Guarded Methods, Liveness",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS07/PS07-slides.pptx",
+   "added": "2026-12-27",
+   "week": 7
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 7 · קוד",
+   "section": "PS 7 - Synchronization, Guarded Methods, Liveness",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS07/PS07-code.zip",
+   "added": "2026-12-27",
+   "week": 7
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 8 · מצגת",
+   "section": "PS 8 - More Concurrency Issues",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS08/PS08-slides.pptx",
+   "added": "2026-12-27",
+   "week": 7
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 8 · קוד",
+   "section": "PS 8 - More Concurrency Issues",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS08/PS08-code.zip",
+   "added": "2026-12-27",
+   "week": 7
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 9 · מצגת",
+   "section": "PS 9 - Networking",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS09/PS09-slides.pptx",
+   "added": "2026-12-27",
+   "week": 8
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 9 · קוד",
+   "section": "PS 9 - Networking",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS09/PS09-code.zip",
+   "added": "2026-12-27",
+   "week": 8
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 10 · מצגת",
+   "section": "PS 10 - Thread-Per-Client, Java NIO, ByteBuffers, C++ threads",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS10/PS10-slides.pptx",
+   "added": "2026-12-27",
+   "week": 8
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 10 · קוד",
+   "section": "PS 10 - Thread-Per-Client, Java NIO, ByteBuffers, C++ threads",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS10/PS10-code.zip",
+   "added": "2026-12-27",
+   "week": 8
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 11 · מצגת",
+   "section": "PS 11 - Reactor",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS11/PS11-slides.pptx",
+   "added": "2026-12-27",
+   "week": 8
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 11 · קוד",
+   "section": "PS 11 - Reactor",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS11/PS11-code.zip",
+   "added": "2026-12-27",
+   "week": 8
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 12 · מצגת",
+   "section": "PS 12 - Basic SQL",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS12/PS12-slides.pptx",
+   "added": "2026-12-27",
+   "week": 9
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 13 · מצגת",
+   "section": "PS 13 - Persistence Layer",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS13/PS13-slides.pptx",
+   "added": "2026-12-27",
+   "week": 9
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 13 · קוד",
+   "section": "PS 13 - Persistence Layer",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS13/PS13-code.zip",
+   "added": "2026-12-27",
+   "week": 9
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 6 · דוגמת Unit Test",
+   "section": "PS 6 - Threads, Safety",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS06/TestStack.java",
+   "added": "2026-12-27",
+   "week": 6
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 6 · הדגמת Race Condition",
+   "section": "PS 6 - Threads, Safety",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS06/PS06-race-condition.pptx",
+   "added": "2026-12-27",
+   "week": 6
+  },
+  {
+   "kind": "exercise",
+   "title": "תרגול 7 · שאלות מקביליות 6–8",
+   "section": "Tigburim-Extra Material-Nancy",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS07/PS07-concurrency-questions-6-8.pdf",
+   "added": "2026-12-27",
+   "week": 7
+  },
+  {
+   "kind": "exercise",
+   "title": "סביבת העבודה · קבצי דוגמה",
+   "section": "מבוא",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/PS01/environment-examples.zip",
+   "added": "2026-12-27",
+   "week": 1
+  },
+  {
+   "kind": "exercise",
+   "title": "דוגמת Valgrind ב-C++",
+   "section": "Misc.",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/extra/valgrind-example.zip",
+   "added": "2026-12-27",
+   "week": 2
+  },
+  {
+   "kind": "exercise",
+   "title": "תגבור 8 · משימה",
+   "section": "תגבורים 2025",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/tigburim/tigbur-08-tasks.zip",
+   "added": "2026-12-27",
+   "week": 7
+  },
+  {
+   "kind": "exercise",
+   "title": "תגבור 8 · פתרון",
+   "section": "תגבורים 2025",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/tigburim/tigbur-08-solution.zip",
+   "added": "2026-12-27",
+   "week": 7
+  },
+  {
+   "kind": "exercise",
+   "title": "תגבור 9 · משימה",
+   "section": "תגבורים 2025",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/tigburim/tigbur-09-tasks.zip",
+   "added": "2026-12-27",
+   "week": 8
+  },
+  {
+   "kind": "exercise",
+   "title": "תגבור 9 · פתרון",
+   "section": "תגבורים 2025",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/tigburim/tigbur-09-solution.zip",
+   "added": "2026-12-27",
+   "week": 8
+  },
+  {
+   "kind": "exercise",
+   "title": "תגבור 10 · משימה",
+   "section": "תגבורים 2025",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/tutorials/tigburim/tigbur-10-tasks.zip",
+   "added": "2026-12-27",
+   "week": 8
+  }
+ ],
+ "tabs": [
+  {
+   "hash": "^#l(\\d+)-lecture",
+   "after": ".topbar",
+   "kinds": [
+    "lecture"
+   ]
+  },
+  {
+   "hash": "^#l(\\d+)-tutorial",
+   "after": ".topbar",
+   "kinds": [
+    "exercise"
+   ]
+  },
+  {
+   "hash": "^#archive",
+   "after": ".topbar",
+   "kinds": [
+    "exam"
+   ]
+  }
+ ]
+}

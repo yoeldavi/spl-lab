@@ -27,6 +27,7 @@ html = f"""<!DOCTYPE html>
 <div id="root"></div>
 <noscript>האתר דורש JavaScript.</noscript>
 <script>{js}</script>
+<script src="moodle-files.js" defer></script>
 </body>
 </html>"""
 open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8").write(html)
