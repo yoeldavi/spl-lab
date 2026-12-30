@@ -1,6 +1,30 @@
 {
  "files": [
   {
+   "kind": "lecture",
+   "title": "הרצאה 13 · בסיסי נתונים (DBMS)",
+   "section": "הרצאות גיל + בחני בקיאות + פודקאסט הרצאה",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/lectures/lecture-13-databases.pdf",
+   "added": "2026-12-30",
+   "week": 9
+  },
+  {
+   "kind": "lecture",
+   "title": "הרצאה 14 · Python",
+   "section": "הרצאות גיל + בחני בקיאות + פודקאסט הרצאה",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/lectures/lecture-14-python.pdf",
+   "added": "2026-12-30",
+   "week": 9
+  },
+  {
+   "kind": "lecture",
+   "title": "הרצאה 15 · Persistence Design Patterns",
+   "section": "הרצאות גיל + בחני בקיאות + פודקאסט הרצאה",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/spl/lectures/lecture-15-persistence-design.pdf",
+   "added": "2026-12-30",
+   "week": 9
+  },
+  {
    "kind": "exam",
    "title": "מועד א׳ 2026",
    "section": "מבוא",
